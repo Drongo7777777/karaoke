@@ -242,8 +242,8 @@ async function openMic(){
     if(/airpods|buds|bluetooth|hands-?free|headset/i.test(s.getAudioTracks()[0].label)&&!/usb/i.test(s.getAudioTracks()[0].label))say('Вибрано мікрофон Bluetooth-навушників: через нього вся музика звучить глухо, як у телефоні. Нижче, у списку «Який мікрофон», виберіть мікрофон комп’ютера.');
     const id=s.getAudioTracks()[0].getSettings().deviceId;if(id)$('dev').value=id;return true
   }catch(e){if(S.dev&&/Overconstrained|NotFound/.test(e.name)){S.dev='';save();return openMic()}
-    say(e.name==='NotFoundError'?'Мікрофон не найден. Подключите его и попробуйте снова.':'Немає доступу до мікрофона. Дозвольте його для цього сайту в налаштуваннях браузера й натисніть ще раз. Якщо посилання відкрилося всередині месенджера, відкрийте його в Chrome або Safari. Поки можна співати без балів.');return false}}
-$('mic').onclick=()=>{if(!stream)return openMic();stream.getTracks().forEach(t=>t.stop());stream=an=null;$('mic').textContent='Увімкнути мікрофон';$('heard').textContent='Мікрофон выключен';$('meter').firstChild.style.width=0};
+    say(e.name==='NotFoundError'?'Мікрофон не знайдено. Підключіть його та спробуйте ще раз.':'Немає доступу до мікрофона. Дозвольте його для цього сайту в налаштуваннях браузера й натисніть ще раз. Якщо посилання відкрилося всередині месенджера, відкрийте його в Chrome або Safari. Поки можна співати без балів.');return false}}
+$('mic').onclick=()=>{if(!stream)return openMic();stream.getTracks().forEach(t=>t.stop());stream=an=null;$('mic').textContent='Увімкнути мікрофон';$('heard').textContent='Мікрофон вимкнено';$('meter').firstChild.style.width=0};
 $('dev').onchange=()=>{S.dev=$('dev').value;save();openMic()};
 const NN=['до','до♯','ре','ре♯','мі','фа','фа♯','соль','соль♯','ля','ля♯','сі'];
 let lastHear=0;
