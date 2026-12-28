@@ -36,6 +36,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
 #bar{padding:12px max(16px,4vw) 18px;background:var(--dark);justify-content:center}
 #vid{flex:1;min-height:220px;background:#000;position:relative;display:flex}
 #vid>*{width:100%;height:100%;border:0;flex:1;position:absolute;inset:0}
+#vid>.out{display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;background:var(--dark);font-size:18px;overflow:auto}.out p{margin:0;max-width:34em}.out a{background:var(--sun);color:var(--dark);font-weight:700;border-radius:999px;padding:12px 22px;text-decoration:none}
 #voice{display:block;width:100%;height:84px;background:var(--dark)}
 #stage.video #cv,#stage.video #lyr{display:none}
 #stage:not(.video) #vid,#stage:not(.video) #voice{display:none}
@@ -268,6 +269,9 @@ const load=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return ctx.decodeAu
 
 // Видео: YouTube или свой файл
 let ytApi;const needYT=()=>ytApi??=new Promise((r,j)=>{if(window.YT?.Player)return r();window.onYouTubeIframeAPIReady=r;const x=document.createElement('script');x.src='https://www.youtube.com/iframe_api';x.onerror=()=>{ytApi=null;j()};document.head.append(x)});
+function outside(v,codes){v.kill=null;v.playing=false; // видео нельзя встроить: оно идёт в соседнем окне, а баллы считаем здесь
+  const d=el('div',null,'out'),a=el('a','Открыть видео на YouTube');a.href='https://www.youtube.com/watch?v='+song.yt[0]+(song.from?'&t='+song.from:'');a.target='_blank';a.rel='noopener';
+  a.onclick=()=>{v.playing=true;v.away=true};d.append(el('p',codes.every(c=>c===101||c===150)?'Автор разрешил это видео только на самом YouTube.':'YouTube не показал видео на этой странице.'),el('p','Откройте его в отдельном окне и пойте: баллы считаются здесь. Потом нажмите «Закончить».'),a,el('p','Код YouTube: '+codes.join(', '),'note'));$('vid').replaceChildren(d)}
 async function video(name,free){
   const v=V={mute:free,name:name||S.name.trim()||'Гость',free:newFree(),playing:false,trail:[],t:0,last:performance.now()};last={auto:free,name};
   $('res').hidden=true;$('stage').classList.add('on','video');ui(true);$('pause').hidden=true;head();$('score').textContent='0';
@@ -276,11 +280,11 @@ async function video(name,free){
     m.onplaying=()=>v.playing=true;m.onpause=m.onwaiting=()=>v.playing=false;m.onended=()=>V===v&&finishV();m.onerror=()=>{if(V===v){leave();say('Браузер не смог открыть этот файл. Попробуйте mp4 или mp3.')}};
     v.kill=()=>{m.onerror=null;m.pause();URL.revokeObjectURL(m.src)};m.play().catch(()=>{});return}
   try{await needYT()}catch{if(V===v){leave();say('YouTube не открылся. Проверьте интернет или блокировщик рекламы.')}return}
-  if(V!==v)return;let i=0;
-  const p=new window.YT.Player(box,{videoId:song.yt[0],width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,start:song.from||0,...(song.to?{end:song.to}:{})},events:{
+  if(V!==v)return;let i=0;const codes=[];
+  const p=new window.YT.Player(box,{videoId:song.yt[0],width:'100%',height:'100%',playerVars:{autoplay:1,origin:location.origin,playsinline:1,rel:0,start:song.from||0,...(song.to?{end:song.to}:{})},events:{
     onReady:e=>e.target.playVideo(),
     onStateChange:e=>{if(V!==v)return;v.playing=e.data===1;if(e.data===0&&v.free.T>5)finishV()},
-    onError:()=>{if(V!==v)return;if(++i<song.yt.length)p.loadVideoById({videoId:song.yt[i],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})});else{leave();say('Автор этого видео запретил показ на других сайтах. Найдите другую караоке-версию и добавьте ссылку.')}}}});
+    onError:e=>{if(V!==v)return;codes.push(e.data);if(++i<song.yt.length)p.loadVideoById({videoId:song.yt[i],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})});else{try{p.destroy()}catch{}outside(v,codes)}}}});
   v.kill=()=>{try{p.destroy()}catch{}}}
 function endV(){const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
 function finishV(){if(V.mute)return leave();const v=V,r=freeScore(v.free);endV();result(v.name,r.total,`В тональности ${r.key}%, чистота ${r.tune}%, ровность ${r.hold}%`,false)}
@@ -344,7 +348,7 @@ function drawIdle(){const D=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeig
   c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,w,h);const x=w/2,y=h*.46,k=Math.min(w,h)/300;c.fillStyle='rgba(255,216,74,.13)';c.beginPath();c.moveTo(x-30*k,0);c.lineTo(x+30*k,0);c.lineTo(x+150*k,h);c.lineTo(x-150*k,h);c.fill();
   c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#17070b';c.fillRect(-4,30,8,h/k);c.rotate(.18);c.fillStyle='#2b1016';c.beginPath();c.moveTo(-19,-20);c.lineTo(19,-20);c.lineTo(11,72);c.lineTo(-11,72);c.fill();c.fillStyle='#ffd84a';c.fillRect(-22,-28,44,10);c.fillStyle='#f3dfe0';c.beginPath();c.arc(0,-52,31,0,7);c.fill();c.strokeStyle='#b78d93';c.lineWidth=2;for(let i=-20;i<=20;i+=10){const q=Math.sqrt(31*31-i*i);c.beginPath();c.moveTo(i,-52-q);c.lineTo(i,-52+q);c.moveTo(-q,-52+i);c.lineTo(q,-52+i);c.stroke()}c.restore()}
 function step(){
-  if(V){const v=V,n=performance.now(),d=Math.min(.1,(n-v.last)/1000),p=v.mute?null:hear();v.last=n;if(v.playing&&!v.mute){addFree(v.free,p,d);if(p!=null)v.trail.push({t:n/1000,p});$('score').textContent=freeScore(v.free).total}drawV(v)}
+  if(V){const v=V,n=performance.now(),d=Math.min(document.hidden?1:.1,(n-v.last)/1000),p=v.mute?null:hear();v.last=n;if(v.playing&&!v.mute){addFree(v.free,p,d);if(p!=null)v.trail.push({t:n/1000,p});$('score').textContent=freeScore(v.free).total}drawV(v)}
   else if(!G&&!song.lines){if(an)hear();drawIdle()}
   else if(!G){if(an)hear();draw(song.lines[0][0].s-.2)}
   else{const t=ctx.currentTime-G.t0,st=t-(G.auto?0:S.lat/1000),d=Math.min(.1,Math.max(0,st-G.pt));
@@ -356,8 +360,9 @@ function step(){
         G.trail.push({t:st,p,d,n,hit});if(G.trail.length>600)G.trail.shift()}
       $('score').textContent=scoreOf(G.notes).total}
     G.pt=st;lyrics(t);draw(t);if(t>G.end)finish()}
-  requestAnimationFrame(step)}
-list();lists();idle();step();
+  }
+const loop=()=>{step();requestAnimationFrame(loop)};setInterval(()=>{if(document.hidden&&V?.away)step()},50);
+list();lists();idle();loop();
 }
 </script>
 </body></html>
