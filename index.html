@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Караоке с баллами</title>
+<meta name="description" content="Домашнее караоке с оценкой пения: микрофон слушает голос, сравнивает высоту с нотами песни и ставит до 1000 баллов. Есть две встроенные песни, загрузка своих в формате UltraStar, очередь певцов и таблица лидеров. Выглядит как красная сцена с занавесом и бегущими нотами. Karaoke scoring game, singing game, SingStar style.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--red:#a50e2a;--deep:#4a0615;--dark:#2a030c;--ink:#fff6f0;--sun:#ffd84a;--soft:#f3b9b9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One",Rubik,Arial,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:2px solid var(--ink);border-radius:999px;background:none;cursor:pointer;font-weight:500}
+button.go{background:var(--sun);border-color:var(--sun);color:var(--dark);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input:not([type=range],[type=checkbox],[type=file]),select{width:100%;min-height:46px;padding:8px 14px;border:0;border-radius:10px;background:var(--dark)}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#stage{position:relative;display:flex;flex-direction:column;min-height:min(560px,86vh);background:repeating-linear-gradient(90deg,#8d0a22 0 18px,#a50e2a 34px,#bd1735 52px,#a50e2a 68px,#8d0a22 86px)}
+#stage.on{position:fixed;inset:0;z-index:9;min-height:0}
+#top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px max(16px,4vw) 10px}
+#top h1{font-size:clamp(24px,4.6vw,46px)}
+#top p{margin:4px 0 0}
+#score{font-size:clamp(36px,8vw,84px);color:var(--sun);font-variant-numeric:tabular-nums}
+#cv{display:block;flex:1;width:100%;height:220px;min-height:180px;background:rgba(42,3,12,.78)}
+#lyr{padding:16px max(16px,4vw) 6px;text-align:center;background:var(--dark);min-height:104px}
+#now{font-size:clamp(24px,5vw,54px);font-weight:700;line-height:1.2;white-space:pre-wrap}
+#now span{background:linear-gradient(90deg,var(--sun) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
+#next{color:var(--soft);font-size:clamp(16px,2.6vw,26px);white-space:pre-wrap;min-height:1.5em}
+#bar{padding:12px max(16px,4vw) 18px;background:var(--dark);justify-content:center}
+#res{position:absolute;inset:0;z-index:2;background:rgba(42,3,12,.95);display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px;overflow:auto}
+#res .big{font-size:clamp(72px,20vw,190px);color:var(--sun)}
+#res h2{font-size:clamp(24px,5vw,44px)}
+#res p{margin:0;font-size:18px}
+#res .row{justify-content:center}
+</style>
+<section id="stage">
+  <div id="top"><div><h1 id="title">Караоке с баллами</h1><p id="who"></p></div><div id="score" class="big" aria-label="Баллы">0</div></div>
+  <canvas id="cv" role="img" aria-label="Ноты песни и ваш голос"></canvas>
+  <div id="lyr"><div id="now"></div><div id="next"></div></div>
+  <div id="bar" class="row">
+    <button id="sing" class="go">Петь</button>
+    <button id="auto">Автопоказ без микрофона</button>
+    <button id="pause" hidden>Пауза</button>
+    <button id="stop" hidden>Закончить</button>
+  </div>
+  <div id="res" hidden><p id="rWho"></p><div id="rNum" class="big"></div><h2 id="rRank"></h2><p id="rDet"></p>
+    <div class="row"><button id="again">Ещё раз</button><button id="nextQ" class="go">Следующий</button><button id="close">К песням</button></div></div>
+</section>
+<p id="msg" role="status" style="margin:0;padding:12px max(16px,4vw);background:var(--sun);color:var(--dark);font-weight:500" hidden></p>
+
+<style>
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:40px 48px;max-width:1240px;margin:auto;padding:40px max(16px,4vw) 64px}
+main h2{font-size:26px;margin-bottom:14px}
+main label{display:block;margin:12px 0 4px}
+ul,ol{list-style:none;margin:0;padding:0}
+#songs button{display:block;width:100%;text-align:left;border:0;border-radius:12px;padding:12px 16px;margin-bottom:8px;background:var(--red)}
+#songs button[aria-pressed=true]{background:var(--ink);color:var(--dark)}
+#songs small{display:block;font-size:14px;font-weight:400}
+#songs li{position:relative}
+#songs .del,#queue button{position:static;width:auto;min-height:44px;background:none;color:var(--soft);padding:4px 8px;margin:0 0 8px;text-decoration:underline;font-weight:400;border:0}
+#queue li,#board li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #7d2638}
+#board b{font:400 24px "Dela Gothic One",Rubik,sans-serif;color:var(--sun)}
+#meter{height:14px;border-radius:9px;background:var(--dark);overflow:hidden;margin:12px 0 4px}
+#meter i{display:block;height:100%;width:0;background:var(--sun)}
+.note{color:var(--soft);font-size:15px;margin:8px 0}
+</style>
+<main>
+  <section><h2>Песня</h2><ul id="songs"></ul>
+    <h2 style="margin-top:28px">Добавить свою</h2>
+    <p class="note">Нужны два файла: музыка (mp3, wav) и ноты с текстом в формате UltraStar (.txt).</p>
+    <label for="files">Выберите оба файла сразу</label><input id="files" type="file" multiple accept="audio/*,video/mp4,.mp3,.wav,.ogg,.m4a,.txt">
+  </section>
+  <section><h2>Кто поёт</h2>
+    <label for="name">Имя или команда</label><input id="name" maxlength="24" placeholder="Например, Аня" autocomplete="off">
+    <label for="level">Сложность</label><select id="level"><option value="2.2">Легко: прощаем до двух полутонов</option><option value="1.3" selected>Нормально</option><option value="0.7">Строго</option></select>
+    <div class="row" style="margin-top:14px"><button id="addQ">В очередь</button></div>
+    <ul id="queue" style="margin-top:12px"></ul>
+  </section>
+  <section><h2>Лидеры вечера</h2><ol id="board"></ol><div class="row" style="margin-top:12px"><button id="clear">Очистить таблицу</button></div></section>
+  <section><h2>Микрофон и звук</h2>
+    <button id="mic">Включить микрофон</button>
+    <div id="meter"><i></i></div><p class="note" id="heard">Микрофон выключен</p>
+    <label for="dev" id="devL" hidden>Какой микрофон</label><select id="dev" hidden></select>
+    <label for="lat">Задержка звука: <span id="latV"></span> мс</label><input id="lat" type="range" min="0" max="500" step="10" value="120">
+    <button id="calib">Измерить задержку</button>
+    <p class="note">Поднесите микрофон к колонке. Прозвучит пять щелчков.</p>
+    <label for="guide">Громкость мелодии-подсказки</label><input id="guide" type="range" min="0" max="100" value="45">
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input id="echo" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--sun)">Убирать музыку колонок из микрофона</label>
+  </section>
+</main>
+
+<script>
+/*CORE*/
+function detectPitch(buf,sr){ // нормированная автокорреляция, частота вдвое ниже исходной
+  const n=buf.length>>1,x=new Float32Array(n);let e=0;
+  for(let i=0;i<n;i++){x[i]=(buf[2*i]+buf[2*i+1])/2;e+=x[i]*x[i]}
+  const rms=Math.sqrt(e/n);if(rms<.004)return{rms,midi:null};
+  const r=sr/2,lo=Math.floor(r/1000),hi=Math.min(Math.ceil(r/70),n>>1),W=n-hi-1,d=new Float32Array(hi+2);let best=0;
+  for(let l=lo;l<=hi+1;l++){let a=0,m=0;for(let i=0;i<W;i++){const p=x[i],q=x[i+l]||0;a+=p*q;m+=p*p+q*q}d[l]=m?2*a/m:0}
+  for(let l=lo+1;l<=hi;l++)if(d[l]>d[l-1]&&d[l]>=d[l+1]&&d[l]>best)best=d[l];
+  if(best<.6)return{rms,midi:null};
+  for(let l=lo+1;l<=hi;l++)if(d[l]>d[l-1]&&d[l]>=d[l+1]&&d[l]>best*.9){
+    const a=d[l-1],b=d[l],c=d[l+1],s=(a-c)/(2*(a-2*b+c)||1);
+    return{rms,midi:69+12*Math.log2(r/(l+s)/440)}}
+  return{rms,midi:null};
+}
+const fold=(p,to)=>p-12*Math.round((p-to)/12); // октава не важна
+function parseUS(txt){
+  const h={},lines=[];let cur=[],rel=0,stop=false;
+  for(const raw of txt.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    if(stop)break;
+    let m;
+    if(m=raw.match(/^#([^:]+):(.*)$/)){h[m[1].trim().toUpperCase()]=m[2].trim();continue}
+    if(/^P\s*2/.test(raw)||/^E/.test(raw)){stop=true;continue}
+    if(m=raw.match(/^([:*FRG])\s*(-?\d+)\s+(\d+)\s+(-?\d+) ?(.*)$/)){cur.push({b:+m[2]+rel,l:+m[3],p:+m[4]+60,x:m[5],k:m[1]});continue}
+    if(m=raw.match(/^-\s*(-?\d+)(?:\s+(-?\d+))?/)){if(cur.length)lines.push(cur);cur=[];if(/yes/i.test(h.RELATIVE||''))rel+=+(m[2]??m[1])}
+  }
+  if(cur.length)lines.push(cur);
+  const bpm=parseFloat((h.BPM||'').replace(',','.'));
+  if(!bpm||!lines.length)throw Error('В .txt не нашлись ноты UltraStar');
+  const gap=parseFloat((h.GAP||'0').replace(',','.'))/1000,u=15/bpm;
+  return{title:h.TITLE||'Без названия',artist:h.ARTIST||'',lines:lines.map(L=>L.map(n=>({s:gap+n.b*u,e:gap+(n.b+n.l)*u,p:n.p,x:n.x.replace(/~/g,''),free:/[FRG]/.test(n.k),gold:n.k=='*'})))};
+}
+function scoreOf(notes){
+  let w=0,g=0,on=0,c=0,st=0,mx=0;
+  for(const n of notes){if(n.free)continue;c++;const d=(n.e-n.s)*(n.gold?2:1),q=Math.min(1,(n.hit||0)/((n.e-n.s)*.75));w+=d;g+=d*q;if(n.on)on++;if(q>=.6)mx=Math.max(mx,++st);else st=0}
+  if(!c)return{total:0,pitch:0,time:0,streak:0};
+  const pitch=700*g/w,time=200*on/c,s=100*Math.min(1,mx/Math.min(15,c));
+  return{total:Math.round(pitch+time+s),pitch:Math.round(pitch/7),time:Math.round(time/2),streak:mx};
+}
+/*END*/
+{
+const $=i=>document.getElementById(i),NS='karaoke-v1';
+let S={name:'',lat:120,guide:45,level:'1.3',echo:true,board:[],queue:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(NS)||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem(NS,JSON.stringify(S))}catch{}};
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t;if(t)$('msg').scrollIntoView({block:'nearest'})};
+
+// Встроенные песни: [доли, нота MIDI, слог], '|' заканчивает строку
+function build(o){let t=o.meter*2*60/o.bpm;const u=60/o.bpm,lines=[[]];
+  for(const n of o.seq){if(n==='|'){lines.push([]);continue}lines.at(-1).push({s:t,e:t+n[0]*u*.94,p:n[1],x:n[2]});t+=n[0]*u}
+  return{...o,lines:lines.filter(l=>l.length),end:t}}
+const jb=[[1,71,'Jin'],[1,71,'gle '],[2,71,'bells, '],[1,71,'jin'],[1,71,'gle '],[2,71,'bells, '],'|',[1,71,'jin'],[1,74,'gle '],[1.5,67,'all '],[.5,69,'the '],[4,71,'way! '],'|',[1,72,'Oh, '],[1,72,'what '],[1.5,72,'fun '],[.5,72,'it '],[1,72,'is '],[1,71,'to '],[1,71,'ride '],'|',[.5,71,'in '],[.5,71,'a ']];
+const sh=['Ще','дрик, ','ще','дрик, ','ще','дрі','воч','ка, ','|','при','ле','ті','ла ','лас','ті','воч','ка, ','|','ста','ла ','со','бі ','ще','бе','та','ти, ','|','гос','по','да','ря ','ви','кли','ка','ти: ','|'];
+let k=0;const shSeq=sh.map(x=>x==='|'?x:[[1,.5,.5,1][k%4],[70,69,70,67][k++%4],x]);
+const builtin=[
+ build({id:'jb',title:'Jingle Bells',artist:'Джеймс Пьерпонт, 1857',bpm:176,meter:4,seq:[...jb,[1,71,'one-'],[1,69,'horse '],[1,69,'o'],[1,71,'pen '],[2,69,'sleigh, '],[2,74,'hey! '],'|',...jb,[1,74,'one-'],[1,74,'horse '],[1,72,'o'],[1,69,'pen '],[4,67,'sleigh! ']],ch:'G G G G C G A D G G G G C G D G'}),
+ build({id:'sh',title:'Щедрик',artist:'Николай Леонтович, 1916',bpm:150,meter:3,seq:[...shSeq,...shSeq],ch:'g F E D g F E D g F E D g F E g'})];
+const CH={G:[43,59,62,67],C:[48,60,64,67],A:[45,61,64,67],D:[50,57,62,66],g:[43,58,62,67],F:[41,57,60,65],E:[39,58,63,67]};
+let songs=[...builtin],song=builtin.find(s=>s.id===S.song)||builtin[0];
+
+// Свои песни хранятся в этом браузере
+const idb=()=>new Promise((r,j)=>{const q=indexedDB.open(NS,1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const tx=async(m,f)=>{const d=await idb();return new Promise((r,j)=>{const q=f(d.transaction('s',m).objectStore('s'));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})};
+const own=r=>({id:r.id,file:r.blob,own:true,...parseUS(r.txt)});
+(async()=>{try{for(const r of await tx('readonly',s=>s.getAll()))songs.push(own(r));song=songs.find(s=>s.id===S.song)||song;list();idle()}catch{}})();
+$('files').onchange=async e=>{const f=[...e.target.files],t=f.find(x=>/\.txt$/i.test(x.name)),a=f.find(x=>x!==t);
+  if(!t||!a)return say('Выберите сразу два файла: музыку и .txt с нотами.');
+  try{const b=await t.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{txt=new TextDecoder('windows-1251').decode(b)}
+    const r={id:'u'+Date.now(),txt,blob:a},s=own(r);songs.push(s);pick(s);say('Песня добавлена: '+s.title);
+    try{await tx('readwrite',o=>o.put(r))}catch{say('Песня добавлена, но браузер не смог её сохранить. После перезагрузки выберите файлы снова.')}
+  }catch(x){say(x.message)}e.target.value=''};
+
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+function pick(s){song=s;S.song=s.id;save();list();idle()}
+function list(){$('songs').replaceChildren(...songs.map(s=>{const li=el('li'),b=el('button',s.title);b.append(el('small',s.artist));b.setAttribute('aria-pressed',s===song);b.onclick=()=>pick(s);li.append(b);
+  if(s.own&&s===song){const d=el('button','Удалить песню','del');d.onclick=()=>{songs=songs.filter(x=>x!==s);tx('readwrite',o=>o.delete(s.id)).catch(()=>{});S.queue=S.queue.filter(q=>q.id!==s.id);pick(songs[0]);lists()};li.append(d)}return li}))}
+function lists(){
+  $('queue').replaceChildren(...S.queue.map((q,i)=>{const li=el('li');li.append(el('span',q.name+': '+(songs.find(s=>s.id===q.id)?.title||'песня')));const b=el('button','Убрать');b.onclick=()=>{S.queue.splice(i,1);save();lists()};li.append(b);return li}));
+  $('board').replaceChildren(...(S.board.length?S.board.slice(0,10).map(r=>{const li=el('li');li.append(el('span',r.name+', '+r.song),el('b',r.pts));return li}):[el('li','Пока пусто. Первый, кто споёт, станет лидером.')]));
+  $('clear').hidden=!S.board.length}
+$('addQ').onclick=()=>{S.queue.push({name:S.name.trim()||'Гость '+(S.queue.length+1),id:song.id});S.name=$('name').value='';save();lists();idle()};
+let sure=0;$('clear').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('clear').textContent='Точно очистить?';setTimeout(()=>$('clear').textContent='Очистить таблицу',4000);return}S.board=[];save();lists()};
+for(const i of['name','level','lat','guide']){$(i).value=S[i];$(i).addEventListener('input',()=>{S[i]=i==='lat'||i==='guide'?+$(i).value:$(i).value;save();$('latV').textContent=S.lat;if(i==='name'&&!G)idle();if(guideG)guideG.gain.value=S.guide/100})}
+$('latV').textContent=S.lat;$('echo').checked=S.echo;$('echo').onchange=()=>{S.echo=$('echo').checked;save();if(stream)openMic()};
+
+// Звук и микрофон
+let ctx,stream,an,buf,src,master,guideG,G=null,srcMic;
+const audio=async()=>{ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();return ctx};
+async function getMic(echo){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:echo,noiseSuppression:false,autoGainControl:false,...(S.dev?{deviceId:S.dev}:{})}})}
+async function openMic(){
+  try{await audio();const s=await getMic(S.echo);stream?.getTracks().forEach(t=>t.stop());stream=s;srcMic?.disconnect();srcMic=ctx.createMediaStreamSource(s);an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;srcMic.connect(an);buf=new Float32Array(4096);
+    $('mic').textContent='Выключить микрофон';say('');
+    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId);
+    $('dev').hidden=$('devL').hidden=ds.length<2;$('dev').replaceChildren(...ds.map((d,i)=>{const o=el('option',d.label||'Микрофон '+(i+1));o.value=d.deviceId;return o}));
+    const id=s.getAudioTracks()[0].getSettings().deviceId;if(id)$('dev').value=id;return true
+  }catch(e){if(S.dev&&/Overconstrained|NotFound/.test(e.name)){S.dev='';save();return openMic()}
+    say(e.name==='NotFoundError'?'Микрофон не найден. Подключите его и попробуйте снова.':'Нет доступа к микрофону. Разрешите его для этого сайта в настройках браузера и нажмите ещё раз. Если ссылка открылась внутри мессенджера, откройте её в Chrome или Safari. Пока можно включить автопоказ.');return false}}
+$('mic').onclick=()=>{if(!stream)return openMic();stream.getTracks().forEach(t=>t.stop());stream=an=null;$('mic').textContent='Включить микрофон';$('heard').textContent='Микрофон выключен';$('meter').firstChild.style.width=0};
+$('dev').onchange=()=>{S.dev=$('dev').value;save();openMic()};
+const NN=['до','до♯','ре','ре♯','ми','фа','фа♯','соль','соль♯','ля','ля♯','си'];
+let lastHear=0;
+function hear(){if(!an)return null;an.getFloatTimeDomainData(buf);const r=detectPitch(buf,ctx.sampleRate),n=performance.now();
+  if(n-lastHear>120){lastHear=n;$('meter').firstChild.style.width=Math.min(100,r.rms*500)+'%';$('heard').textContent=r.midi?'Слышу ноту: '+NN[((Math.round(r.midi)%12)+12)%12]:'Спойте что-нибудь'}return r.midi}
+
+$('calib').onclick=async()=>{ if(G)return;let s;$('calib').disabled=true;
+  try{await audio();s=await getMic(false);const m=ctx.createMediaStreamSource(s),a=ctx.createAnalyser();a.fftSize=512;m.connect(a);const b=new Float32Array(512),t0=ctx.currentTime+.8,got=[];
+    for(let i=0;i<5;i++)tone(ctx.destination,1500,t0+i*.8,.05,.6,'square');
+    let base=0,nb=0;
+    await new Promise(r=>{const f=()=>{a.getFloatTimeDomainData(b);const v=Math.max(...b.map(Math.abs)),t=ctx.currentTime;
+      if(t<t0-.1){base+=v;nb++}else{const i=Math.floor((t-t0)/.8);if(i>=0&&i<5&&got[i]==null&&t-t0-i*.8<.6&&v>Math.max(.03,base/(nb||1)*4))got[i]=t-t0-i*.8}
+      t>t0+4.2?r():setTimeout(f,4)};f()});
+    const g=got.filter(x=>x!=null).sort((x,y)=>x-y);
+    if(g.length<3)say('Щелчки не слышны. Сделайте колонку громче и поднесите микрофон ближе.');
+    else{S.lat=Math.min(500,Math.round(g[g.length>>1]*100)*10);$('lat').value=S.lat;$('latV').textContent=S.lat;save();say('Готово: задержка '+S.lat+' мс.')}
+    m.disconnect();
+  }catch{say('Нет доступа к микрофону, задержку можно выставить ползунком.')}
+  s?.getTracks().forEach(t=>t.stop());$('calib').disabled=false};
+
+function tone(out,f,t,d,v,type){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.35,t+Math.max(.02,d*.8));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+const hz=m=>440*2**((m-69)/12);
+function band(s,t0){const u=60/s.bpm,B=s.meter;
+  for(let i=0;i<B;i++)tone(master,i?900:1300,t0+(B+i)*u,.05,.25,'square');
+  s.ch.split(' ').forEach((c,i)=>{const n=CH[c],t=t0+(i+2)*B*u;tone(master,hz(n[0]),t,u*1.6,.42,'triangle');if(B===4)tone(master,hz(n[0]+7),t+2*u,u*1.5,.3,'triangle');
+    for(let b=1;b<B;b+=B===4?2:1)for(const p of n.slice(1))tone(master,hz(p),t+b*u,u*.7,.09,'triangle')});
+}
+function guide(s,t0){for(const n of s.lines.flat())if(!n.free)tone(guideG,hz(n.p),t0+n.s,Math.max(.05,n.e-n.s),.3,'triangle')}
+
+// Игра
+let last=null;
+async function start(auto,name){
+  if(G)return;await audio();if(!auto&&!an&&!await openMic())return;
+  say('');const notes=song.lines.flat();notes.forEach(n=>{n.hit=0;n.on=false});
+  let ab;if(song.file){$('now').textContent='Загружаю музыку…';try{ab=song.buf??=await ctx.decodeAudioData(await song.file.arrayBuffer())}catch{idle();return say('Браузер не смог открыть этот аудиофайл. Попробуйте mp3 или wav.')}}
+  master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);guideG=ctx.createGain();guideG.gain.value=S.guide/100;guideG.connect(master);
+  const t0=ctx.currentTime+.3;src=null;
+  if(ab){src=ctx.createBufferSource();src.buffer=ab;src.connect(master);src.start(t0)}else band(song,t0);
+  guide(song,t0);
+  last={auto,name};G={t0,auto,name:name||S.name.trim()||'Гость',notes,trail:[],pt:0,tol:+S.level,end:notes.at(-1).e+1.8,wob:0};
+  $('stage').classList.add('on');$('res').hidden=true;ui(true);head();$('pause').textContent='Пауза';frameLine=null}
+function ui(on){$('sing').hidden=$('auto').hidden=on;$('pause').hidden=$('stop').hidden=!on}
+function halt(){if(!G)return;ctx.resume();const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>m.disconnect(),500);const s=src;if(s)setTimeout(()=>{try{s.stop()}catch{}},400);guideG=null;G=null;ui(false)}
+function finish(){const g=G,r=scoreOf(g.notes);halt();
+  if(!g.auto){S.board.push({name:g.name,song:song.title,pts:r.total});S.board.sort((a,b)=>b.pts-a.pts);S.board.length=Math.min(50,S.board.length);save();lists()}
+  $('rWho').textContent=g.auto?'Автопоказ, в таблицу не идёт':g.name+', '+song.title;$('rNum').textContent=r.total;
+  $('rRank').textContent=[[900,'Легенда вечера'],[750,'Звезда сцены'],[550,'Любимец публики'],[350,'Душа компании'],[150,'Смелый дебют'],[0,'Главное, что от души']].find(x=>r.total>=x[0])[1];
+  $('rDet').textContent=`Ноты ${r.pitch}%, ритм ${r.time}%, лучшая серия: ${r.streak}`;
+  $('nextQ').hidden=!S.queue.length;if(S.queue.length)$('nextQ').textContent='Следующий: '+S.queue[0].name;$('res').hidden=false}
+function fromQ(){const q=S.queue.shift();save();lists();const s=songs.find(x=>x.id===q.id);if(s)pick(s);start(false,q.name)}
+$('sing').onclick=async()=>{if(S.queue.length&&!S.name.trim()){if(!an&&!await openMic())return;fromQ()}else start(false)};
+$('auto').onclick=()=>start(true);
+$('pause').onclick=async()=>{if(ctx.state==='running'){await ctx.suspend();$('pause').textContent='Продолжить'}else{await ctx.resume();$('pause').textContent='Пауза'}};
+const leave=()=>{halt();$('stage').classList.remove('on');$('res').hidden=true;idle()};
+$('stop').onclick=leave;$('close').onclick=leave;$('again').onclick=()=>start(last.auto,last.name);$('nextQ').onclick=fromQ;
+addEventListener('keydown',e=>{if(!$('stage').classList.contains('on'))return;if(e.key==='Escape')leave();if(e.key===' '&&G&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pause').click()}});
+
+function head(){$('title').textContent=song.title;$('who').textContent=G?(G.auto?'Автопоказ':'Поёт '+G.name):S.name.trim()?'Поёт '+S.name.trim():S.queue.length?'Следующий: '+S.queue[0].name:song.artist}
+let frameLine=null;
+function lyrics(t){const L=song.lines;let i=0;while(i<L.length-1&&t>Math.min(L[i].at(-1).e+.25,L[i+1][0].s-.05))i++;
+  if(frameLine!==L[i]){frameLine=L[i];$('now').replaceChildren(...L[i].map(n=>el('span',n.x)));$('next').textContent=(L[i+1]||[]).map(n=>n.x).join('')}
+  const sp=$('now').children;L[i].forEach((n,j)=>sp[j].style.setProperty('--p',Math.max(0,Math.min(100,(t-n.s)/(n.e-n.s)*100))+'%'))}
+function idle(){if(G)return;$('score').textContent='0';head();frameLine=null;lyrics(-1)}
+
+const cv=$('cv'),c=cv.getContext('2d');
+function draw(t){const D=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*D)||cv.height!==Math.round(h*D)){cv.width=Math.round(w*D);cv.height=Math.round(h*D)}
+  c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,w,h);
+  const sec=w<600?4:6,px=w/sec,x0=w*.22,X=s=>x0+(s-t)*px,all=song.lines.flat();
+  const near=all.filter(n=>n.e>t-3&&n.s<t+sec+2),ps=(near.length?near:all).map(n=>n.p),mid=(Math.min(...ps)+Math.max(...ps))/2,half=Math.max(6,(Math.max(...ps)-Math.min(...ps))/2+3);
+  const R=G||draw;R.mid=R.mid==null?mid:R.mid+(mid-R.mid)*.06;R.half=R.half==null?half:R.half+(half-R.half)*.06;
+  const Y=p=>h/2-(p-R.mid)/R.half*(h/2-10),bh=Math.max(10,Math.min(26,h/R.half/2*1.3));
+  c.fillStyle='rgba(255,216,74,.10)';c.beginPath();c.moveTo(x0-14,0);c.lineTo(x0+14,0);c.lineTo(x0+70,h);c.lineTo(x0-70,h);c.fill();
+  const bar=(a,b,y,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(a,y-bh/2,Math.max(3,b-a),bh,bh/2);c.fill()};
+  for(const n of all){if(X(n.e)<0||X(n.s)>w)continue;bar(X(n.s),X(n.e),Y(n.p),n.free?'rgba(255,255,255,.2)':n.gold?'#ff9fb0':'#fff')}
+  if(G){for(const q of G.trail){if(X(q.t)<-9)continue;if(q.n&&q.hit){c.fillStyle='#ffd84a';c.fillRect(X(q.t-q.d),Y(q.n.p)-bh/2+2,q.d*px+1,bh-4)}else{c.fillStyle='#ff6b81';c.beginPath();c.arc(X(q.t),Math.max(5,Math.min(h-5,Y(q.p))),3,0,7);c.fill()}}
+    const q=G.trail.at(-1);if(q&&t-q.t<.6){c.fillStyle='#ffd84a';c.beginPath();c.arc(x0,Math.max(10,Math.min(h-10,Y(q.p))),10,0,7);c.fill()}}
+  c.fillStyle='#fff';c.fillRect(x0-1,0,2,h)}
+
+function step(){
+  if(!G){if(an)hear();draw(song.lines[0][0].s-.2)}
+  else{const t=ctx.currentTime-G.t0,st=t-(G.auto?0:S.lat/1000),d=Math.min(.1,Math.max(0,st-G.pt));
+    if(d>0&&ctx.state==='running'){
+      const n=G.notes.find(n=>st>=n.s&&st<=n.e);let p;
+      if(G.auto){if(Math.random()<.04)G.wob=(Math.random()-.5)*5;G.wob*=.96;p=n?n.p+G.wob+Math.sin(st*30)*.2:null}else p=hear();
+      if(p!=null){const ref=n||G.notes.find(n=>n.s>st)||G.notes.at(-1);p=fold(p,ref.p);const hit=!!n&&!n.free&&Math.abs(p-n.p)<=G.tol;
+        if(hit){n.hit+=d;if(st-n.s<Math.max(.22,(n.e-n.s)*.35))n.on=true}
+        G.trail.push({t:st,p,d,n,hit});if(G.trail.length>600)G.trail.shift()}
+      $('score').textContent=scoreOf(G.notes).total}
+    G.pt=st;lyrics(t);draw(t);if(t>G.end)finish()}
+  requestAnimationFrame(step)}
+list();lists();idle();step();
+}
+</script>
+</body></html>
