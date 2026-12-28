@@ -195,6 +195,7 @@ const hits=[
  YT('h10','Always','Bon Jovi','gKjIiaAXfDs'),
  YT('e3','Rolling in the Deep','Adele','nW_vpnbs_NQ LsNAUvE5Awc OP6g5WOJcGo')];
 S.queue=S.queue.filter(q=>!/^h\d/.test(q.id)||hits.some(h=>h.id===q.id));
+S.yt??=[];const mine=y=>({...y,mine:true});
 let songs=[...hits,...builtin,...S.yt.map(mine)],song=songs.find(s=>s.id===S.song)||songs[0];
 
 // Свои песни хранятся в этом браузере
