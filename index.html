@@ -182,17 +182,19 @@ const builtin=[
  build({id:'sh',title:'Щедрик',artist:'Николай Леонтович, 1916',bpm:150,meter:3,rep:2,audio:'shchedryk',seq:[...shSeq,...shSeq],ch:'g F E D g F E D g F E D g F E g'})];
 const YT=(id,title,artist,yt,from,to)=>({id,title,artist,yt:yt.split(' '),from,to});
 const hits=[
- YT('h1','Белые розы','Ласковый май','ax4IlJzCKig sud6oUA0Dt0 ojDEayLOVy0'),
- YT('h2','Крошка моя','Руки Вверх','TIQXRqHPpE8 z-QGNd-Kl-s 4is43ijuPmo'),
- YT('h3','Районы-кварталы','Звери','ENipgglKhgw K_sjp5_-4BE mSaLAlJrIVQ'),
- YT('h4','Всё будет хорошо','Верка Сердючка','aIKtoMl20TE CS4ay2UvGv0'),
  YT('h5','Обійми','Океан Ельзи','Yi2knJFLPzI A1OJvAGNrbo W-j0TVEyMBA'),
- YT('h6','Миллион алых роз','Алла Пугачёва','nKcHzu182Ns Ia2IRC-7XAw'),
- YT('h7','Рюмка водки на столе','Григорий Лепс','bli2mASQ30w 0r7RiMfMAFU',0,256),
+ YT('u1','Без бою','Океан Ельзи','qEuP24ObfjE',0,256),
+ YT('u2','Старі фотографії','Скрябін','cMegsyz6hVc 0xlqYKOH96E lx-81ONYPVU'),
+ YT('u3','Червона рута','Володимир Івасюк','RUrSjHXdPfo P_ctvC7uYN4 wNW_H_MIQrw'),
+ YT('u4','Stefania','Kalush Orchestra','u5pZKTT1HJU tAcGY0kzmno k7DYcnySSnA'),
+ YT('u5','Ой у лузі червона калина','Бумбокс','LKkdaFeotMg J8zQ9Eecfg8 3MHWOZqHnPo'),
  YT('h8','Dancing Queen','ABBA','WHayJZ3eMcE'),
+ YT('e1','Bohemian Rhapsody','Queen','9Lxm0iSnKNc yvEcMrstp80 yEW8yq_ce6Y'),
  YT('h9','We Will Rock You','Queen','j8Mkv84V9mY'),
- YT('h10','Always','Bon Jovi','gKjIiaAXfDs')];
-S.yt??=[];const mine=y=>({...y,mine:true});
+ YT('e2',"It's My Life",'Bon Jovi','IK4330cmHaY ix-3_rhX1U0 lYYoti2s4no'),
+ YT('h10','Always','Bon Jovi','gKjIiaAXfDs'),
+ YT('e3','Rolling in the Deep','Adele','nW_vpnbs_NQ LsNAUvE5Awc OP6g5WOJcGo')];
+S.queue=S.queue.filter(q=>!/^h\d/.test(q.id)||hits.some(h=>h.id===q.id));
 let songs=[...hits,...builtin,...S.yt.map(mine)],song=songs.find(s=>s.id===S.song)||songs[0];
 
 // Свои песни хранятся в этом браузере
@@ -210,7 +212,7 @@ $('files').onchange=async e=>{const f=[...e.target.files],t=f.find(x=>/\.txt$/i.
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 function pick(s){song=s;S.song=s.id;save();list();idle()}
 function del(s){songs=songs.filter(x=>x!==s);if(s.own)tx('readwrite',o=>o.delete(s.id)).catch(()=>{});S.yt=S.yt.filter(y=>y.id!==s.id);S.queue=S.queue.filter(q=>q.id!==s.id);pick(songs[0]);lists()}
-function list(){$('songs').replaceChildren(...[['Популярное',s=>s.yt&&!s.mine],['Мои песни',s=>s.mine||s.own],['С точными нотами',s=>s.audio]].flatMap(([h,f])=>{const g=songs.filter(f);if(!g.length)return[];const u=el('ul',null,'songs');
+function list(){$('songs').replaceChildren(...[['Украинские',s=>s.yt&&!s.mine&&(s.id==='h5'||s.id[0]==='u')],['Зарубежные',s=>s.yt&&!s.mine&&s.id!=='h5'&&s.id[0]!=='u'],['Мои песни',s=>s.mine||s.own],['С точными нотами',s=>s.audio]].flatMap(([h,f])=>{const g=songs.filter(f);if(!g.length)return[];const u=el('ul',null,'songs');
   u.append(...g.map(s=>{const li=el('li'),b=el('button',s.title);b.append(el('small',s.artist||''));b.setAttribute('aria-pressed',s===song);b.onclick=()=>{pick(s);$('stage').scrollIntoView({behavior:'smooth'})};li.append(b);
     if((s.own||s.mine)&&s===song){const d=el('button','Удалить песню','del');d.onclick=()=>del(s);li.append(d);b.style.height='auto'}return li}));return[el('h3',h),u]}))}
 $('findF').onsubmit=e=>{e.preventDefault();const q=$('find').value.trim();if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q+' караоке'),'_blank','noopener')};
