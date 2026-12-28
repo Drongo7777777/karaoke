@@ -271,7 +271,7 @@ const load=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return ctx.decodeAu
 let ytApi;const needYT=()=>ytApi??=new Promise((r,j)=>{if(window.YT?.Player)return r();window.onYouTubeIframeAPIReady=r;const x=document.createElement('script');x.src='https://www.youtube.com/iframe_api';x.onerror=()=>{ytApi=null;j()};document.head.append(x)});
 function outside(v,codes){v.kill=null;v.playing=false; // видео нельзя встроить: оно идёт в соседнем окне, а баллы считаем здесь
   const d=el('div',null,'out'),a=el('a','Открыть видео на YouTube');a.href='https://www.youtube.com/watch?v='+song.yt[0]+(song.from?'&t='+song.from:'');a.target='_blank';a.rel='noopener';
-  a.onclick=()=>{v.playing=true;v.away=true};d.append(el('p',codes.every(c=>c===101||c===150)?'Автор разрешил это видео только на самом YouTube.':'YouTube не показал видео на этой странице.'),el('p','Откройте его в отдельном окне и пойте: баллы считаются здесь. Потом нажмите «Закончить».'),a,el('p','Код YouTube: '+codes.join(', '),'note'));$('vid').replaceChildren(d)}
+  a.onclick=()=>{v.playing=true;v.away=true};d.append(el('p','YouTube не разрешил показать это видео прямо здесь.'),el('p','Откройте его в отдельном окне и пойте: баллы считаются здесь. Потом нажмите «Закончить».'),a,el('p','Код YouTube: '+codes.join(', '),'note'));$('vid').replaceChildren(d)}
 async function video(name,free){
   const v=V={mute:free,name:name||S.name.trim()||'Гость',free:newFree(),playing:false,trail:[],t:0,last:performance.now()};last={auto:free,name};
   $('res').hidden=true;$('stage').classList.add('on','video');ui(true);$('pause').hidden=true;head();$('score').textContent='0';
