@@ -28,6 +28,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
 #top h1{font-size:clamp(24px,4.6vw,46px)}
 #top p{margin:4px 0 0}
 #score{font-size:clamp(36px,8vw,84px);color:var(--sun);font-variant-numeric:tabular-nums}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fx span{position:absolute;bottom:-10px;font-size:34px;animation:up 2.4s ease-out forwards}
+@keyframes up{to{transform:translateY(-130px);opacity:0}}
+#top{position:relative}
+#qrS{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3;text-align:right}
+#qrS svg{width:104px;height:104px;background:#fff;border-radius:8px;flex:none}
+@media(max-width:760px){#qrS{display:none}}
+#pl{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:flex-end}
+#pl div{font-weight:700;font-size:clamp(16px,2.4vw,24px)}#pl b{font:400 clamp(24px,4vw,42px) "Dela Gothic One",Rubik,sans-serif;margin-left:8px;font-variant-numeric:tabular-nums}
+#rList{list-style:none;margin:0;padding:0;font-size:20px;display:grid;gap:6px;width:min(420px,84vw)}#rList li{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #7d2638;padding:6px 0}
 #cv{display:block;flex:1;width:100%;height:220px;min-height:180px;background:rgba(42,3,12,.78)}
 #lyr{padding:16px max(16px,4vw) 6px;text-align:center;background:var(--dark);min-height:104px}
 #now{font-size:clamp(24px,5vw,54px);font-weight:700;line-height:1.2;white-space:pre-wrap}
@@ -47,7 +57,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
 #res .row{justify-content:center}
 </style>
 <section id="stage">
-  <div id="top"><div><h1 id="title">Караоке з балами</h1><p id="who"></p></div><div id="score" class="big" aria-label="Бали">0</div></div>
+  <div id="top"><div><h1 id="title">Караоке з балами</h1><p id="who"></p></div><div id="fx" aria-hidden="true"></div><div id="qrS" hidden></div><div id="pl" hidden></div><div id="score" class="big" aria-label="Бали">0</div></div>
   <canvas id="cv" role="img" aria-label="Ноти пісні та ваш голос"></canvas>
   <div id="vid"></div><canvas id="voice" role="img" aria-label="Ваш голос"></canvas>
   <div id="lyr"><div id="now"></div><div id="next"></div></div>
@@ -57,7 +67,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
     <button id="pause" hidden>Пауза</button>
     <button id="stop" hidden>Закінчити</button>
   </div>
-  <div id="res" hidden><p id="rWho"></p><div id="rNum" class="big"></div><h2 id="rRank"></h2><p id="rDet"></p>
+  <div id="res" hidden><p id="rWho"></p><div id="rNum" class="big"></div><h2 id="rRank"></h2><p id="rDet"></p><ol id="rList" hidden></ol>
     <div class="row"><button id="again">Ще раз</button><button id="nextQ" class="go">Наступний</button><button id="close">До пісень</button></div></div>
 </section>
 <p id="msg" role="status" style="margin:0;padding:12px max(16px,4vw);background:var(--sun);color:var(--dark);font-weight:500" hidden></p>
@@ -83,7 +93,19 @@ ul,ol{list-style:none;margin:0;padding:0}
 #meter i{display:block;height:100%;width:0;background:var(--sun)}
 .note{color:var(--soft);font-size:15px;margin:8px 0}
 </style>
-<section id="pick"><h2>Пісня</h2><div id="songs"></div>
+<style>
+#party{background:var(--red)}
+#party>div{max-width:1240px;margin:auto;padding:28px max(16px,4vw);display:flex;flex-wrap:wrap;gap:20px 36px;align-items:center}
+#party h2{font-size:26px;margin-bottom:8px}#party p{margin:0 0 12px;max-width:56ch}
+#party .txt{flex:1 1 320px}#qr svg{display:block;width:190px;height:190px;background:#fff;border-radius:12px}
+#gl{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0}#gl li{background:var(--dark);border-radius:999px;padding:6px 14px}
+#code{font:400 30px "Dela Gothic One",Rubik,sans-serif;color:var(--sun);letter-spacing:.08em}
+</style>
+<section id="party"><div><div class="txt"><h2>Співайте з телефонів</h2>
+  <p id="pInfo">Гості сканують код, самі обирають пісні та співають у свій телефон. Застосунок і акаунт не потрібні. Якщо співають двоє чи більше, буде батл.</p>
+  <div class="row"><button id="pOn" class="go">Запросити гостей</button><button id="pCopy" hidden>Скопіювати посилання</button></div>
+  <ul id="gl" style="margin-top:14px"></ul></div><div id="qr" hidden></div></div></section>
+<section id="pick"><div class="row" style="justify-content:space-between"><h2>Пісня</h2><button id="rnd">Випадкова пісня</button></div><div id="songs"></div>
   <h2 style="margin-top:36px">Додати будь-яку пісню</h2>
   <div class="add">
     <form id="findF"><label for="find">1. Знайдіть караоке на YouTube</label><input id="find" placeholder="Виконавець і пісня" autocomplete="off"><div class="row" style="margin-top:10px"><button>Шукати на YouTube</button></div></form>
@@ -112,6 +134,26 @@ ul,ol{list-style:none;margin:0;padding:0}
   </section>
 </main>
 
+<style>
+#guest{max-width:560px;margin:auto;padding:22px 16px 60px}
+body.guest>*:not(#guest){display:none!important}
+#guest h1{font-size:30px;margin-bottom:6px}#guest h2{font-size:21px;margin:28px 0 10px}
+#gMic{width:100%;min-height:84px;font-size:21px;border-radius:18px}#gMic.on{background:#fff;border-color:#fff;color:var(--dark)}
+#gM{height:12px;border-radius:9px;background:var(--dark);overflow:hidden;margin:12px 0}#gM i{display:block;height:100%;width:0;background:var(--sun)}
+#gFx{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#gFx button{font-size:26px;padding:6px 0;border-color:#7d2638}
+#gS button{display:block;width:100%;text-align:left;border:0;border-radius:12px;background:var(--red);padding:12px 16px;margin-bottom:8px}#gS small{display:block;font-weight:400}
+#gQ li{padding:8px 0;border-bottom:1px solid #7d2638}
+#gMsg{position:sticky;top:0;z-index:3;margin:0 -16px 12px;padding:12px 16px;background:var(--sun);color:var(--dark);font-weight:500}
+</style>
+<section id="guest" hidden><p id="gMsg" role="status">Підключаюся…</p>
+  <h1>Караоке з балами</h1><p id="gNow" class="note"></p>
+  <label for="gN">Ваше ім’я</label><input id="gN" maxlength="24" autocomplete="off" placeholder="Наприклад, Оля">
+  <h2>Мій мікрофон</h2><button id="gMic" class="go">Співати в цей телефон</button><div id="gM"><i></i></div>
+  <p class="note">Увімкніть перед початком пісні. Тримайте телефон біля рота й не блокуйте екран. Голос не передається: на великий екран ідуть лише ноти.</p>
+  <h2>Підтримати співака</h2><div id="gFx"></div>
+  <h2>Додати пісню в чергу</h2><label for="gF" class="note">Пошук за назвою або посилання YouTube</label><input id="gF" autocomplete="off" placeholder="Queen або https://youtu.be/…"><div class="row" style="margin:10px 0"><button id="gY" hidden>Додати це відео</button></div><ul id="gS"></ul>
+  <h2>Черга</h2><ol id="gQ"></ol>
+</section>
 <script>
 /*CORE*/
 function detectPitch(buf,sr){ // нормированная автокорреляция, частота вдвое ниже исходной
@@ -196,6 +238,11 @@ const hits=[
  YT('e3','Rolling in the Deep','Adele','nW_vpnbs_NQ LsNAUvE5Awc OP6g5WOJcGo')];
 S.queue=S.queue.filter(q=>!/^h\d/.test(q.id)||hits.some(h=>h.id===q.id));
 S.yt??=[];const mine=y=>({...y,mine:true});
+const net={guests:new Map(),code:''};let castT;
+const lib=(u,g)=>window[g]?Promise.resolve():new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=()=>j(Error('lib'));document.head.append(x)});
+const clean=(x,n)=>String(x??'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,n);
+const tell=(g,m)=>{try{g.conn.open&&g.conn.send(m)}catch{}};
+function cast(){clearTimeout(castT);castT=setTimeout(()=>{if(!net.guests.size)return;const m={t:'st',songs:songs.map(s=>[s.id,s.title,s.artist||'']),queue:S.queue.map(q=>[q.name,songs.find(s=>s.id===q.id)?.title||'']),now:song.title,on:!!(G||V)};for(const g of net.guests.values())tell(g,m)},120)}
 let songs=[...hits,...builtin,...S.yt.map(mine)],song=songs.find(s=>s.id===S.song)||songs[0];
 
 // Свои песни хранятся в этом браузере
@@ -211,7 +258,8 @@ $('files').onchange=async e=>{const f=[...e.target.files],t=f.find(x=>/\.txt$/i.
   }catch(x){say(x.message)}e.target.value=''};
 
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-function pick(s){song=s;S.song=s.id;save();list();idle()}
+function pick(s){song=s;S.song=s.id;save();list();idle();cast()}
+$('rnd').onclick=()=>{const a=songs.filter(s=>s!==song);pick(a[Math.random()*a.length|0]);$('stage').scrollIntoView({behavior:'smooth'})};
 function del(s){songs=songs.filter(x=>x!==s);if(s.own)tx('readwrite',o=>o.delete(s.id)).catch(()=>{});S.yt=S.yt.filter(y=>y.id!==s.id);S.queue=S.queue.filter(q=>q.id!==s.id);pick(songs[0]);lists()}
 function list(){$('songs').replaceChildren(...[['Українські',s=>s.yt&&!s.mine&&(s.id==='h5'||s.id[0]==='u')],['Зарубіжні',s=>s.yt&&!s.mine&&s.id!=='h5'&&s.id[0]!=='u'],['Мої пісні',s=>s.mine||s.own],['З точними нотами',s=>s.audio]].flatMap(([h,f])=>{const g=songs.filter(f);if(!g.length)return[];const u=el('ul',null,'songs');
   u.append(...g.map(s=>{const li=el('li'),b=el('button',s.title);b.append(el('small',s.artist||''));b.setAttribute('aria-pressed',s===song);b.onclick=()=>{pick(s);$('stage').scrollIntoView({behavior:'smooth'})};li.append(b);
@@ -221,7 +269,7 @@ $('ytF').onsubmit=async e=>{e.preventDefault();const v=ytId($('yt').value);if(!v
   const y={id:'y'+Date.now(),title:$('ytT').value.trim()||$('find').value.trim()||'Відео з YouTube',artist:'YouTube',yt:[v]};
   S.yt.push(y);const s=mine(y);songs.push(s);$('yt').value=$('ytT').value=$('find').value='';pick(s);say('Пісню додано: '+y.title);$('stage').scrollIntoView({behavior:'smooth'})};
 function lists(){
-  $('queue').replaceChildren(...S.queue.map((q,i)=>{const li=el('li');li.append(el('span',q.name+': '+(songs.find(s=>s.id===q.id)?.title||'пісня')));const b=el('button','Прибрати');b.onclick=()=>{S.queue.splice(i,1);save();lists()};li.append(b);return li}));
+  $('queue').replaceChildren(...S.queue.map((q,i)=>{const li=el('li');li.append(el('span',q.name+': '+(songs.find(s=>s.id===q.id)?.title||'пісня')));const b=el('button','Прибрати');b.onclick=()=>{S.queue.splice(i,1);save();lists()};if(i){const u=el('button','Вгору');u.onclick=()=>{S.queue.splice(i-1,0,S.queue.splice(i,1)[0]);save();lists()};li.lastChild.style.marginRight='auto';li.append(u)}li.append(b);return li}));cast();
   $('board').replaceChildren(...(S.board.length?S.board.slice(0,10).map(r=>{const li=el('li');li.append(el('span',r.name+', '+r.song),el('b',r.pts));return li}):[el('li','Поки порожньо. Хто заспіває першим, стане лідером.')]));
   $('clear').hidden=!S.board.length}
 $('addQ').onclick=()=>{S.queue.push({name:S.name.trim()||'Гість '+(S.queue.length+1),id:song.id});S.name=$('name').value='';save();lists();idle()};
@@ -248,7 +296,8 @@ const bt=/airpods|buds|bluetooth|hands-?free|headset/i,lab=s.getAudioTracks()[0]
     const id=s.getAudioTracks()[0].getSettings().deviceId;if(id)$('dev').value=id;return true
   }catch(e){if(S.dev&&/Overconstrained|NotFound/.test(e.name)){S.dev='';save();return openMic()}
     say(e.name==='NotFoundError'?'Мікрофон не знайдено. Підключіть його та спробуйте ще раз.':'Немає доступу до мікрофона. Дозвольте його для цього сайту в налаштуваннях браузера й натисніть ще раз. Якщо посилання відкрилося всередині месенджера, відкрийте його в Chrome або Safari. Поки можна співати без балів.');return false}}
-$('mic').onclick=()=>{if(!stream)return openMic();stream.getTracks().forEach(t=>t.stop());stream=an=null;$('mic').textContent='Увімкнути мікрофон';$('heard').textContent='Мікрофон вимкнено';$('meter').firstChild.style.width=0};
+const closeMic=()=>{if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=an=null;$('mic').textContent='Увімкнути мікрофон';$('heard').textContent='Мікрофон вимкнено';$('meter').firstChild.style.width=0};
+$('mic').onclick=()=>stream?closeMic():openMic();
 $('dev').onchange=()=>{S.dev=$('dev').value;save();openMic()};
 const NN=['до','до♯','ре','ре♯','мі','фа','фа♯','соль','соль♯','ля','ля♯','сі'];
 let lastHear=0;
@@ -275,14 +324,30 @@ function guide(s,t0){for(const n of s.lines.flat())if(!n.free)tone(guideG,hz(n.p
 const play=(b,out,t)=>{const x=ctx.createBufferSource();x.buffer=b;x.connect(out);x.start(t);return x};
 const load=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return ctx.decodeAudioData(await r.arrayBuffer())};
 
+// Певцы: микрофон компьютера или телефоны гостей
+const COL=['#ffd84a','#7fe0ff','#b6f28a','#ffb3f0','#ffffff','#ffa24d'];
+const phones=()=>[...net.guests.values()].filter(g=>g.mic&&g.conn.open&&performance.now()-g.at<3000);
+function team(auto,name){const f=phones().slice(0,6),me=name||S.name.trim()||'Гість';
+  const a=auto?[{name:me}]:f.length?f.map(g=>({name:g.name,g})):[{name:me}];
+  if(f.length&&!auto)closeMic();
+  a.forEach((p,i)=>{p.col=COL[i];p.trail=[];p.pt=0;p.free=newFree();p.noise=[];p.floor=0;p.pts=0});return a}
+// нота певца сейчас; телефон присылает её сам
+function voice(p){if(!p.g){const m=hear();p.rms=lastRms;return m!=null&&p.rms>=p.floor?m:null}
+  const g=p.g;if(performance.now()-g.at>260){p.rms=0;return null}p.rms=g.rms;return g.p!=null&&g.rms>=Math.max(.01,p.floor)?g.p:null}
+const names=T=>T.map(p=>p.name).join(' і ');
+function points(T){const many=T.length>1;$('score').hidden=many;$('pl').hidden=!many;
+  if(!many){$('score').textContent=T[0]?.pts||0;return}
+  const b=$('pl');if(b.children.length!==T.length||b.dataset.k!==names(T)){b.dataset.k=names(T);b.replaceChildren(...T.map(p=>{const d=el('div',p.name),x=el('b','0');x.style.color=p.col;d.append(x);return d}))}
+  T.forEach((p,i)=>{b.children[i].lastChild.textContent=p.pts})}
+
 // Видео: YouTube или свой файл
 let ytApi;const needYT=()=>ytApi??=new Promise((r,j)=>{if(window.YT?.Player)return r();window.onYouTubeIframeAPIReady=r;const x=document.createElement('script');x.src='https://www.youtube.com/iframe_api';x.onerror=()=>{ytApi=null;j()};document.head.append(x)});
 function outside(v,codes){v.kill=null;v.playing=false; // видео нельзя встроить: оно идёт в соседнем окне, а баллы считаем здесь
   const d=el('div',null,'out'),a=el('a','Відкрити відео на YouTube');a.href='https://www.youtube.com/watch?v='+song.yt[0]+(song.from?'&t='+song.from:'');a.target='_blank';a.rel='noopener';
   a.onclick=()=>{v.playing=true;v.away=true};d.append(el('p','YouTube не дозволив показати це відео просто тут.'),el('p','Відкрийте його в окремому вікні та співайте: бали рахуються тут. Потім натисніть «Закінчити».'),a,el('p','Код YouTube: '+codes.join(', '),'note'));$('vid').replaceChildren(d)}
 async function video(name,free){
-  floor=0;const v=V={noise:[],mute:free,name:name||S.name.trim()||'Гість',free:newFree(),playing:false,trail:[],t:0,last:performance.now()};last={auto:free,name};
-  $('res').hidden=true;$('stage').classList.add('on','video');ui(true);$('pause').hidden=true;head();$('score').textContent='0';
+  const v=V={mute:free,T:team(free,name),playing:false,t:0,last:performance.now()};last={auto:free,name};
+  $('res').hidden=true;$('stage').classList.add('on','video');ui(true);$('pause').hidden=true;head();points(v.T);
   const box=el('div');$('vid').replaceChildren(box);
   if(song.media){const m=el('video');m.src=URL.createObjectURL(song.media);m.controls=true;m.playsInline=true;box.replaceWith(m);
     m.onplaying=()=>v.playing=true;m.onpause=m.onwaiting=()=>v.playing=false;m.onended=()=>V===v&&finishV();m.onerror=()=>{if(V===v){leave();say('Браузер не зміг відкрити цей файл. Спробуйте mp4 або mp3.')}};
@@ -291,47 +356,49 @@ async function video(name,free){
   if(V!==v)return;let i=0;const codes=[];
   const p=new window.YT.Player(box,{videoId:song.yt[0],width:'100%',height:'100%',playerVars:{autoplay:1,origin:location.origin,playsinline:1,rel:0,start:song.from||0,...(song.to?{end:song.to}:{})},events:{
     onReady:e=>e.target.playVideo(),
-    onStateChange:e=>{if(V!==v)return;v.playing=e.data===1;if(e.data===0&&v.free.T>5)finishV()},
+    onStateChange:e=>{if(V!==v)return;v.playing=e.data===1;if(e.data===0&&v.t>5)finishV()},
     onError:e=>{if(V!==v)return;codes.push(e.data);if(++i<song.yt.length)p.loadVideoById({videoId:song.yt[i],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})});else{try{p.destroy()}catch{}outside(v,codes)}}}});
   v.kill=()=>{try{p.destroy()}catch{}}}
-function endV(){floor=0;const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
-function finishV(){if(V.mute)return leave();const v=V,r=freeScore(v.free);endV();result(v.name,r.total,`У тональності ${r.key}%, чистота ${r.tune}%, рівність ${r.hold}%`,false)}
+function endV(){const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
+function finishV(){if(V.mute)return leave();const T=V.T;endV();result(T.map(p=>{const r=freeScore(p.free);return{p,pts:r.total,det:`У тональності ${r.key}%, чистота ${r.tune}%, рівність ${r.hold}%`}}),false)}
 function drawV(v){const q=$('voice'),g=q.getContext('2d'),D=devicePixelRatio||1,w=q.clientWidth,h=q.clientHeight;if(q.width!==Math.round(w*D)||q.height!==Math.round(h*D)){q.width=Math.round(w*D);q.height=Math.round(h*D)}
-  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);const now=performance.now()/1000,P=v.trail;while(P.length&&now-P[0].t>8)P.shift();
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);const now=performance.now()/1000;for(const p of v.T)while(p.trail.length&&now-p.trail[0].t>8)p.trail.shift();const P=v.T.flatMap(p=>p.trail);
   if(!P.length){g.fillStyle='#f3b9b9';g.font='16px Rubik,Arial';g.textAlign='center';g.fillText(v.mute?'Співаємо без балів':v.playing?'Співайте: тут з’явиться ваш голос':'Натисніть відтворення на відео',w/2,h/2+5);return}
-  const a=P.map(x=>x.p),lo=Math.min(...a)-2,hi=Math.max(...a)+2;g.fillStyle='#ffd84a';for(const x of P){const X=w-(now-x.t)/8*w,Y=h-8-(x.p-lo)/(hi-lo)*(h-16);g.beginPath();g.arc(X,Y,4,0,7);g.fill()}}
+  const a=P.map(x=>x.p),lo=Math.min(...a)-2,hi=Math.max(...a)+2;for(const p of v.T)for(const x of p.trail){g.fillStyle=p.col;const X=w-(now-x.t)/8*w,Y=h-8-(x.p-lo)/(hi-lo)*(h-16);g.beginPath();g.arc(X,Y,4,0,7);g.fill()}}
 
 // Игра
 let last=null;
 async function start(auto,name){
-  if(G)return;await audio();if(V)return;say('');if(!auto&&!an&&!await openMic())return;
+  if(G)return;await audio();if(V)return;say('');if(!auto&&!phones().length&&!an&&!await openMic())return;
   if(song.yt||song.media)return video(name,auto);
-  const notes=song.lines.flat();notes.forEach(n=>{n.hit=0;n.on=false});
+  const notes=song.lines.flat();
   let ab,gb;if(song.audio){$('now').textContent='Завантажую музику…';try{[ab,gb]=song.buf??=await Promise.all([load(song.audio+'.mp3?v=2'),load(song.audio+'-melody.mp3?v=2')])}catch{idle();return say('Музика не завантажилася. Перевірте інтернет і спробуйте ще раз.')}}
   if(song.file){$('now').textContent='Завантажую музику…';try{ab=song.buf??=await ctx.decodeAudioData(await song.file.arrayBuffer())}catch{idle();return say('Браузер не зміг відкрити цей аудіофайл. Спробуйте mp3 або wav.')}}
   master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);guideG=ctx.createGain();guideG.gain.value=S.guide/100;guideG.connect(master);
   const t0=ctx.currentTime+.3;src=null;
   src=play(ab,master,t0);if(gb)play(gb,guideG,t0);else guide(song,t0);
-  last={auto,name};G={t0,auto,name:name||S.name.trim()||'Гість',notes,trail:[],pt:0,tol:+S.level,end:notes.at(-1).e+1.8,wob:0};
+  last={auto,name};G={t0,auto,T:team(auto,name),notes,tol:+S.level,end:notes.at(-1).e+1.8,wob:0};for(const p of G.T)p.notes=notes.map(n=>({...n,hit:0,on:false}));points(G.T);
   $('stage').classList.add('on');$('res').hidden=true;ui(true);head();$('pause').textContent='Пауза';frameLine=null}
-function ui(on){$('sing').hidden=on;$('auto').hidden=on;$('auto').textContent=song.lines?'Автопоказ без мікрофона':'Співати без балів';$('pause').hidden=$('stop').hidden=!on}
+function ui(on){$('sing').hidden=on;$('auto').hidden=on;$('auto').textContent=song.lines?'Автопоказ без мікрофона':'Співати без балів';$('pause').hidden=$('stop').hidden=!on;if(!on){$('score').hidden=false;$('pl').hidden=true}cast()}
 function halt(){if(!G)return;ctx.resume();const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>m.disconnect(),500);const s=src;if(s)setTimeout(()=>{try{s.stop()}catch{}},400);guideG=null;G=null;ui(false)}
-function finish(){const g=G,r=scoreOf(g.notes);halt();result(g.name,r.total,`Ноти ${r.pitch}%, ритм ${r.time}%, найкраща серія: ${r.streak}`,g.auto)}
-function result(name,pts,det,auto){
-  if(!auto){S.board.push({name,song:song.title,pts});S.board.sort((a,b)=>b.pts-a.pts);S.board.length=Math.min(50,S.board.length);save();lists()}
-  $('rWho').textContent=auto?'Автопоказ, у таблицю не йде':name+', '+song.title;$('rNum').textContent=pts;
+function finish(){const g=G;halt();result(g.T.map(p=>{const r=scoreOf(p.notes);return{p,pts:r.total,det:`Ноти ${r.pitch}%, ритм ${r.time}%, найкраща серія: ${r.streak}`}}),g.auto)}
+function result(R,auto){R.sort((a,b)=>b.pts-a.pts);const{p:{name},pts,det}=R[0],many=R.length>1;
+  if(!auto){for(const x of R)S.board.push({name:x.p.name,song:song.title,pts:x.pts});S.board.sort((a,b)=>b.pts-a.pts);S.board.length=Math.min(50,S.board.length);save();lists()}
+  R.forEach((x,i)=>x.p.g&&tell(x.p.g,{t:'res',pts:x.pts,place:i+1,of:R.length}));
+  $('rWho').textContent=auto?'Автопоказ, у таблицю не йде':many?(R[1].pts===pts?'Нічия! ':'Перемагає ')+(R[1].pts===pts?'':name):name+', '+song.title;$('rNum').textContent=pts;
+  $('rList').hidden=!many;$('rDet').hidden=many;if(many)$('rList').replaceChildren(...R.map((x,i)=>{const l=el('li');l.append(el('span',(i+1)+'. '+x.p.name),el('b',x.pts));l.lastChild.style.color=x.p.col;return l}));
   $('rRank').textContent=[[900,'Легенда вечора'],[750,'Зірка сцени'],[550,'Улюбленець публіки'],[350,'Душа компанії'],[150,'Сміливий дебют'],[0,'Головне, що від душі']].find(x=>pts>=x[0])[1];
   $('rDet').textContent=det;
   $('nextQ').hidden=!S.queue.length;if(S.queue.length)$('nextQ').textContent='Наступний: '+S.queue[0].name;$('res').hidden=false}
 function fromQ(){const q=S.queue.shift();save();lists();const s=songs.find(x=>x.id===q.id);if(s)pick(s);start(false,q.name)}
-$('sing').onclick=async()=>{if(S.queue.length&&!S.name.trim()){if(!an&&!await openMic())return;fromQ()}else start(false)};
+$('sing').onclick=async()=>{if(S.queue.length&&!S.name.trim()){if(!phones().length&&!an&&!await openMic())return;fromQ()}else start(false)};
 $('auto').onclick=()=>start(true);
 $('pause').onclick=async()=>{if(ctx.state==='running'){await ctx.suspend();$('pause').textContent='Продовжити'}else{await ctx.resume();$('pause').textContent='Пауза'}};
 const leave=()=>{halt();if(V)endV();$('stage').classList.remove('on');$('res').hidden=true;idle()};
-$('stop').onclick=()=>V&&V.free.v>5?finishV():leave();$('close').onclick=leave;$('again').onclick=()=>start(last.auto,last.name);$('nextQ').onclick=fromQ;
+$('stop').onclick=()=>V&&V.T.some(p=>p.free.v>5)?finishV():leave();$('close').onclick=leave;$('again').onclick=()=>start(last.auto,last.name);$('nextQ').onclick=fromQ;
 addEventListener('keydown',e=>{if(!$('stage').classList.contains('on'))return;if(e.key==='Escape')leave();if(e.key===' '&&G&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pause').click()}});
 
-function head(){$('title').textContent=song.title;$('who').textContent=V?'Співає '+V.name:G?(G.auto?'Автопоказ':'Співає '+G.name):S.name.trim()?'Співає '+S.name.trim():S.queue.length?'Наступний: '+S.queue[0].name:song.artist}
+function head(){$('title').textContent=song.title;$('who').textContent=V?(V.T.length>1?'Батл: ':'Співає ')+names(V.T):G?(G.auto?'Автопоказ':(G.T.length>1?'Батл: ':'Співає ')+names(G.T)):S.name.trim()?'Співає '+S.name.trim():S.queue.length?'Наступний: '+S.queue[0].name:song.artist}
 let frameLine=null;
 function lyrics(t){const L=song.lines;let i=0;while(i<L.length-1&&t>Math.min(L[i].at(-1).e+.25,L[i+1][0].s-.05))i++;
   if(frameLine!==L[i]){frameLine=L[i];$('now').replaceChildren(...L[i].map(n=>el('span',n.x)));$('next').textContent=(L[i+1]||[]).map(n=>n.x).join('')}
@@ -348,29 +415,89 @@ function draw(t){const D=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   c.fillStyle='rgba(255,216,74,.10)';c.beginPath();c.moveTo(x0-14,0);c.lineTo(x0+14,0);c.lineTo(x0+70,h);c.lineTo(x0-70,h);c.fill();
   const bar=(a,b,y,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(a,y-bh/2,Math.max(3,b-a),bh,bh/2);c.fill()};
   for(const n of all){if(X(n.e)<0||X(n.s)>w)continue;bar(X(n.s),X(n.e),Y(n.p),n.free?'rgba(255,255,255,.2)':n.gold?'#ff9fb0':'#fff')}
-  if(G){for(const q of G.trail){if(X(q.t)<-9)continue;if(q.n&&q.hit){c.fillStyle='#ffd84a';c.fillRect(X(q.t-q.d),Y(q.n.p)-bh/2+2,q.d*px+1,bh-4)}else{c.fillStyle='#ff6b81';c.beginPath();c.arc(X(q.t),Math.max(5,Math.min(h-5,Y(q.p))),3,0,7);c.fill()}}
-    const q=G.trail.at(-1);if(q&&t-q.t<.6){c.fillStyle='#ffd84a';c.beginPath();c.arc(x0,Math.max(10,Math.min(h-10,Y(q.p))),10,0,7);c.fill()}}
+  if(G)G.T.forEach((p,k)=>{const n=G.T.length,hh=(bh-4)/n;for(const q of p.trail){if(X(q.t)<-9)continue;c.fillStyle=p.col;if(q.n&&q.hit)c.fillRect(X(q.t-q.d),Y(q.n.p)-bh/2+2+k*hh,q.d*px+1,hh);else{c.fillStyle=n>1?p.col:'#ff6b81';c.beginPath();c.arc(X(q.t),Math.max(5,Math.min(h-5,Y(q.p))),3,0,7);c.fill()}}
+    const q=p.trail.at(-1);if(q&&t-q.t<.6){c.fillStyle=p.col;c.beginPath();c.arc(x0,Math.max(10,Math.min(h-10,Y(q.p))),10,0,7);c.fill()}});
   c.fillStyle='#fff';c.fillRect(x0-1,0,2,h)}
 
 function drawIdle(){const D=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*D)||cv.height!==Math.round(h*D)){cv.width=Math.round(w*D);cv.height=Math.round(h*D)}
   c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,w,h);const x=w/2,y=h*.46,k=Math.min(w,h)/300;c.fillStyle='rgba(255,216,74,.13)';c.beginPath();c.moveTo(x-30*k,0);c.lineTo(x+30*k,0);c.lineTo(x+150*k,h);c.lineTo(x-150*k,h);c.fill();
   c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#17070b';c.fillRect(-4,30,8,h/k);c.rotate(.18);c.fillStyle='#2b1016';c.beginPath();c.moveTo(-19,-20);c.lineTo(19,-20);c.lineTo(11,72);c.lineTo(-11,72);c.fill();c.fillStyle='#ffd84a';c.fillRect(-22,-28,44,10);c.fillStyle='#f3dfe0';c.beginPath();c.arc(0,-52,31,0,7);c.fill();c.strokeStyle='#b78d93';c.lineWidth=2;for(let i=-20;i<=20;i+=10){const q=Math.sqrt(31*31-i*i);c.beginPath();c.moveTo(i,-52-q);c.lineTo(i,-52+q);c.moveTo(-q,-52+i);c.lineTo(q,-52+i);c.stroke()}c.restore()}
 function step(){
-  if(V){const v=V,n=performance.now(),d=Math.min(document.hidden?1:.1,(n-v.last)/1000),p=v.mute?null:hear();v.last=n;if(v.playing&&!v.mute){if(v.noise){v.noise.push(lastRms);if(v.free.T>3){v.noise.sort((a,b)=>a-b);floor=Math.min(.03,v.noise[v.noise.length>>1]*1.6);v.noise=null}}addFree(v.free,p,d);if(p!=null)v.trail.push({t:n/1000,p});$('score').textContent=freeScore(v.free).total}drawV(v)}
+  if(V){const v=V,n=performance.now(),d=Math.min(document.hidden?1:.1,(n-v.last)/1000);v.last=n;
+    if(v.playing){v.t+=d;if(!v.mute){for(const p of v.T){const m=voice(p);if(p.noise){p.noise.push(p.rms||0);if(v.t>3){p.noise.sort((a,b)=>a-b);p.floor=Math.min(.03,p.noise[p.noise.length>>1]*1.6);p.noise=null}}
+      addFree(p.free,m,d);if(m!=null)p.trail.push({t:n/1000,p:m});p.pts=freeScore(p.free).total}points(v.T)}}drawV(v)}
   else if(!G&&!song.lines){if(an)hear();drawIdle()}
   else if(!G){if(an)hear();draw(song.lines[0][0].s-.2)}
-  else{const t=ctx.currentTime-G.t0,st=t-(G.auto?0:S.lat/1000),d=Math.min(.1,Math.max(0,st-G.pt));
-    if(d>0&&ctx.state==='running'){
-      const n=G.notes.find(n=>st>=n.s&&st<=n.e);let p;
-      if(G.auto){if(Math.random()<.04)G.wob=(Math.random()-.5)*5;G.wob*=.96;p=n?n.p+G.wob+Math.sin(st*30)*.2:null}else p=hear();
-      if(p!=null){const ref=n||G.notes.find(n=>n.s>st)||G.notes.at(-1);p=fold(p,ref.p);const hit=!!n&&!n.free&&Math.abs(p-n.p)<=G.tol;
+  else{const t=ctx.currentTime-G.t0;
+    if(ctx.state==='running')for(const P of G.T){const st=t-(G.auto?0:P.g?.17+outLat():S.lat/1000),d=Math.min(.1,Math.max(0,st-P.pt));if(!d)continue;P.pt=st;
+      const n=P.notes.find(n=>st>=n.s&&st<=n.e);let p;
+      if(G.auto){if(Math.random()<.04)G.wob=(Math.random()-.5)*5;G.wob*=.96;p=n?n.p+G.wob+Math.sin(st*30)*.2:null}else p=voice(P);
+      if(p!=null){const ref=n||P.notes.find(n=>n.s>st)||P.notes.at(-1);p=fold(p,ref.p);const hit=!!n&&!n.free&&Math.abs(p-n.p)<=G.tol;
         if(hit){n.hit+=d;if(st-n.s<Math.max(.22,(n.e-n.s)*.35))n.on=true}
-        G.trail.push({t:st,p,d,n,hit});if(G.trail.length>600)G.trail.shift()}
-      $('score').textContent=scoreOf(G.notes).total}
-    G.pt=st;const tv=t-outLat();lyrics(tv);draw(tv);if(t>G.end)finish()}
+        P.trail.push({t:st,p,d,n,hit});if(P.trail.length>600)P.trail.shift()}
+      P.pts=scoreOf(P.notes).total}
+    points(G.T);const tv=t-outLat();lyrics(tv);draw(tv);if(t>G.end)finish()}
   }
 const loop=()=>{step();requestAnimationFrame(loop)};setInterval(()=>{if(document.hidden&&V?.away)step()},50);
-list();lists();idle();loop();
+const room=(location.hash.match(/^#p-([a-z0-9]{6})$/)||[])[1],PID='udckaraoke-';
+addEventListener('hashchange',()=>location.reload());
+
+// Экран ведущего: код для гостей
+function guests(){$('gl').replaceChildren(...[...net.guests.values()].map(g=>el('li',g.name+(g.mic?' · співає':''))))}
+function qr(box,url){const q=qrcode(0,'M');q.addData(url);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:12,scalable:true})}
+function fx(k){const e=['👏','🔥','❤️','😂','🇺🇦'][k];if(!e||$('fx').children.length>30)return;const x=el('span',e);x.style.left=8+Math.random()*80+'%';$('fx').append(x);setTimeout(()=>x.remove(),2500)}
+async function host(tries=0){$('pOn').disabled=true;$('pOn').textContent='Готую код…';
+  try{await Promise.all([lib('peerjs.min.js','Peer'),lib('qrcode.js','qrcode')])}catch{$('pOn').disabled=false;$('pOn').textContent='Запросити гостей';return say('Не вдалося завантажити модуль для телефонів. Перевірте інтернет.')}
+  let code;try{code=sessionStorage.getItem(NS+'room')}catch{}
+  if(!code||tries>2)code=[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+  try{sessionStorage.setItem(NS+'room',code)}catch{}
+  const peer=net.peer=new Peer(PID+code,window.PEER_OPTS||{});net.code=code;
+  peer.on('open',()=>{const url=location.href.split('#')[0].split('?')[0]+'#p-'+code;net.url=url;qr($('qr'),url);$('qr').hidden=false;$('qrS').innerHTML='';const t=el('span','Скануй і співай');qr($('qrS'),url);$('qrS').prepend(t);$('qrS').hidden=false;
+    $('pOn').hidden=true;$('pCopy').hidden=false;$('pInfo').textContent='Наведіть камеру телефона на код. Хто натисне в телефоні «Співати в цей телефон», той отримає бали. Мікрофон комп’ютера тоді вимикається.'});
+  peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();return setTimeout(()=>host(tries+1),1500)}
+    if(!net.url){peer.destroy();$('pOn').disabled=false;$('pOn').textContent='Запросити гостей';say('Не вдалося з’єднатися із сервером кімнат. Спробуйте ще раз за хвилину.')}});
+  peer.on('connection',conn=>{if(net.guests.size>=30)return conn.close();const g={conn,name:'Гість',mic:false,p:null,rms:0,at:0,seen:performance.now(),adds:[]};
+    conn.on('open',()=>{net.guests.set(conn.peer,g);guests();cast()});
+    conn.on('close',()=>{if(net.guests.get(conn.peer)===g)net.guests.delete(conn.peer);g.mic=false;guests()});
+    conn.on('data',m=>{if(!m||typeof m!=='object')return;g.seen=performance.now();
+      if(m.t==='p'){g.at=performance.now();g.p=Number.isFinite(m.m)&&m.m>20&&m.m<110?m.m:null;g.rms=Number.isFinite(m.r)?Math.max(0,Math.min(1,m.r)):0}
+      else if(m.t==='hi'){g.name=clean(m.name,24)||'Гість';guests()}
+      else if(m.t==='mic'){g.mic=!!m.on;guests();if(!G&&!V)cast()}
+      else if(m.t==='fx')fx(m.k|0);
+      else if(m.t==='q'||m.t==='yt'){const now=Date.now();g.adds=g.adds.filter(x=>now-x<6e4);if(S.queue.length>=60||g.adds.length>=6)return tell(g,{t:'msg',m:'Забагато пісень одразу. Спробуйте за хвилину.'});
+        let s;if(m.t==='q')s=songs.find(x=>x.id===m.id);else{const v=ytId(String(m.v||''));if(v){s=songs.find(x=>x.yt?.includes(v));if(!s){const y={id:'y'+now+(Math.random()*99|0),title:clean(m.title,60)||'Відео від '+g.name,artist:'YouTube',yt:[v]};S.yt.push(y);s=mine(y);songs.push(s);list()}}}
+        if(!s)return tell(g,{t:'msg',m:'Не вдалося додати пісню.'});g.adds.push(now);S.queue.push({name:g.name,id:s.id});save();lists();idle();tell(g,{t:'msg',m:'Додано в чергу: '+s.title})}})})}
+$('pOn').onclick=()=>host();
+setInterval(()=>{let ch=false;for(const[k,g]of net.guests)if(performance.now()-g.seen>14000){g.conn.close();net.guests.delete(k);ch=true}if(ch)guests()},3000);
+$('pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(net.url);$('pCopy').textContent='Скопійовано'}catch{$('pCopy').textContent=net.url}setTimeout(()=>$('pCopy').textContent='Скопіювати посилання',4000)};
+
+// Экран гостя на телефоне
+async function guest(code){document.body.classList.add('guest');$('guest').hidden=false;let conn,st={songs:[],queue:[]},mic=null,wake;
+  const msg=(t,ms)=>{$('gMsg').textContent=t;$('gMsg').hidden=!t;if(ms)setTimeout(()=>{if($('gMsg').textContent===t)$('gMsg').hidden=true},ms)},send=m=>{if(conn?.open)conn.send(m)};
+  setInterval(()=>send({t:'hi',name:S.name}),4000);$('gN').value=S.name;$('gN').oninput=()=>{S.name=$('gN').value;save();send({t:'hi',name:S.name})};
+  const songsUI=()=>{const q=$('gF').value.trim().toLowerCase(),v=ytId($('gF').value);$('gY').hidden=!v;
+    $('gS').replaceChildren(...(v?[]:st.songs.filter(x=>(x[1]+' '+x[2]).toLowerCase().includes(q))).map(x=>{const l=el('li'),b=el('button',x[1]);b.append(el('small',x[2]));b.onclick=()=>send({t:'q',id:x[0]});l.append(b);return l}))};
+  $('gF').oninput=songsUI;$('gY').onclick=()=>{send({t:'yt',v:$('gF').value});$('gF').value='';songsUI()};
+  $('gFx').replaceChildren(...['👏','🔥','❤️','😂','🇺🇦'].map((e,k)=>{const b=el('button',e);b.setAttribute('aria-label','Реакція '+e);b.onclick=()=>send({t:'fx',k});return b}));
+  const off=()=>{mic?.s.getTracks().forEach(t=>t.stop());clearInterval(mic?.i);mic?.c.close();mic=null;wake?.release?.().catch(()=>{});$('gMic').classList.remove('on');$('gMic').textContent='Співати в цей телефон';$('gM').firstChild.style.width=0;send({t:'mic',on:false})};
+  const lock=async()=>{try{wake=await navigator.wakeLock?.request('screen')}catch{}};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mic){mic.c.resume();lock()}});
+  $('gMic').onclick=async()=>{if(mic)return off();
+    try{const c=new(window.AudioContext||webkitAudioContext)();await c.resume();const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),a=c.createAnalyser(),b=new Float32Array(4096);a.fftSize=4096;a.smoothingTimeConstant=0;c.createMediaStreamSource(s).connect(a);
+      mic={s,c,i:setInterval(()=>{a.getFloatTimeDomainData(b);const r=detectPitch(b,c.sampleRate);$('gM').firstChild.style.width=Math.min(100,r.rms*500)+'%';send({t:'p',m:r.midi,r:r.rms})},40)};
+      $('gMic').classList.add('on');$('gMic').textContent='Мікрофон увімкнено. Вимкнути';send({t:'mic',on:true});lock()
+    }catch{msg('Немає доступу до мікрофона. Дозвольте його в налаштуваннях і відкрийте сторінку в Chrome або Safari.')}};
+  try{await lib('peerjs.min.js','Peer')}catch{return msg('Немає інтернету. Оновіть сторінку.')}
+  let peer,timer;const join=()=>{clearTimeout(timer);peer?.destroy();const p=peer=new Peer(window.PEER_OPTS||{});const again=()=>{if(peer!==p)return;msg('Шукаю вечірку… Перевірте, чи відкрите караоке на великому екрані.');clearTimeout(timer);timer=setTimeout(join,3500)};
+    timer=setTimeout(again,12000);
+    p.on('open',()=>{const k=conn=p.connect(PID+code,{reliable:true});
+      k.on('open',()=>{clearTimeout(timer);msg('Ви на вечірці!',2500);send({t:'hi',name:S.name});if(mic)send({t:'mic',on:true})});k.on('close',again);
+      k.on('data',m=>{if(m?.t==='msg')msg(clean(m.m,120),3500);if(m?.t==='res')msg(m.of>1?`Ваше місце: ${m.place} з ${m.of}, балів: ${m.pts}`:`Ваш результат: ${m.pts}`,9000);
+        if(m?.t==='st'){st=m;$('gNow').textContent=(m.on?'Зараз звучить: ':'Готуємо: ')+m.now;songsUI();$('gQ').replaceChildren(...(m.queue.length?m.queue.map(x=>el('li',x[0]+': '+x[1])):[el('li','Поки порожньо')]));if(!m.on&&m.queue[0]&&S.name.trim()&&m.queue[0][0]===S.name.trim())msg('Наступна черга ваша!',6000)}})});
+    p.on('error',again)};join()}
+
+if(room)guest(room);else{list();lists();idle();loop()}
 }
 </script>
 </body></html>
