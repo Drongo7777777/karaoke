@@ -108,7 +108,7 @@ ul,ol{list-style:none;margin:0;padding:0}
     <button id="calib">Виміряти затримку</button>
     <p class="note">Піднесіть мікрофон до колонки. Пролунає п’ять клацань.</p>
     <label for="guide">Гучність мелодії-підказки</label><input id="guide" type="range" min="0" max="100" value="45">
-    <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input id="echo" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--sun)">Прибирати музику колонок із мікрофона</label>
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input id="echo" type="checkbox" style="width:22px;height:22px;accent-color:var(--sun)">Прибирати музику колонок із мікрофона</label><p class="note">Вмикайте, лише якщо бали ростуть без співу: у деяких браузерах це псує звук. Краще навушники на дроті.</p>
   </section>
 </main>
 
@@ -228,18 +228,23 @@ $('addQ').onclick=()=>{S.queue.push({name:S.name.trim()||'Гість '+(S.queue.
 let sure=0;$('clear').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('clear').textContent='Точно очистити?';setTimeout(()=>$('clear').textContent='Очистити таблицю',4000);return}S.board=[];save();lists()};
 S.gate??=10;
 for(const i of['name','level','lat','guide','gate']){$(i).value=S[i];$(i).addEventListener('input',()=>{S[i]=i==='lat'||i==='guide'||i==='gate'?+$(i).value:$(i).value;save();$('latV').textContent=S.lat;if(i==='name'&&!G&&!V)idle();if(guideG)guideG.gain.value=S.guide/100})}
+if(S.v!==2){S.echo=false;S.v=2;save()}
 $('latV').textContent=S.lat;$('echo').checked=S.echo;$('echo').onchange=()=>{S.echo=$('echo').checked;save();if(stream)openMic()};
 
 // Звук и микрофон
 let V=null,ctx,stream,an,buf,src,master,guideG,G=null,srcMic;
-const audio=async()=>{ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();return ctx};
+const audio=async()=>{ctx??=new(window.AudioContext||webkitAudioContext)({latencyHint:.08});await ctx.resume();return ctx};
+let mctx,floor=0,heardAt=0,heardP=null,lastRms=0;const outLat=()=>Math.min(.4,ctx?.outputLatency||ctx?.baseLatency||0);
 async function getMic(echo){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:echo,noiseSuppression:false,autoGainControl:false,...(S.dev?{deviceId:S.dev}:{})}})}
 async function openMic(){
-  try{await audio();const s=await getMic(S.echo);stream?.getTracks().forEach(t=>t.stop());stream=s;srcMic?.disconnect();srcMic=ctx.createMediaStreamSource(s);an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;srcMic.connect(an);buf=new Float32Array(4096);
+  try{await audio();const s=await getMic(S.echo);stream?.getTracks().forEach(t=>t.stop());stream=s;srcMic?.disconnect();mctx??=new(window.AudioContext||webkitAudioContext)();await mctx.resume();srcMic=mctx.createMediaStreamSource(s);an=mctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;srcMic.connect(an);buf=new Float32Array(4096);
     $('mic').textContent='Вимкнути мікрофон';say('');
     const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId);
     $('dev').hidden=$('devL').hidden=ds.length<2;$('dev').replaceChildren(...ds.map((d,i)=>{const o=el('option',d.label||'Мікрофон '+(i+1));o.value=d.deviceId;return o}));
-    if(/airpods|buds|bluetooth|hands-?free|headset/i.test(s.getAudioTracks()[0].label)&&!/usb/i.test(s.getAudioTracks()[0].label))say('Вибрано мікрофон Bluetooth-навушників: через нього вся музика звучить глухо, як у телефоні. Нижче, у списку «Який мікрофон», виберіть мікрофон комп’ютера.');
+const bt=/airpods|buds|bluetooth|hands-?free|headset/i,lab=s.getAudioTracks()[0].label;
+    if(bt.test(lab)&&!/usb/i.test(lab)){const inn=!S.dev&&ds.find(d=>/built-?in|macbook|imac|internal|array|вбудован|встроен/i.test(d.label)&&!bt.test(d.label));
+      if(inn){S.dev=inn.deviceId;save();return openMic()}
+      say('Вибрано мікрофон Bluetooth-навушників: через нього вся музика звучить глухо й хрипить. Нижче, у списку «Який мікрофон», виберіть мікрофон комп’ютера.')}
     const id=s.getAudioTracks()[0].getSettings().deviceId;if(id)$('dev').value=id;return true
   }catch(e){if(S.dev&&/Overconstrained|NotFound/.test(e.name)){S.dev='';save();return openMic()}
     say(e.name==='NotFoundError'?'Мікрофон не знайдено. Підключіть його та спробуйте ще раз.':'Немає доступу до мікрофона. Дозвольте його для цього сайту в налаштуваннях браузера й натисніть ще раз. Якщо посилання відкрилося всередині месенджера, відкрийте його в Chrome або Safari. Поки можна співати без балів.');return false}}
@@ -247,8 +252,8 @@ $('mic').onclick=()=>{if(!stream)return openMic();stream.getTracks().forEach(t=>
 $('dev').onchange=()=>{S.dev=$('dev').value;save();openMic()};
 const NN=['до','до♯','ре','ре♯','мі','фа','фа♯','соль','соль♯','ля','ля♯','сі'];
 let lastHear=0;
-function hear(){if(!an)return null;an.getFloatTimeDomainData(buf);const r=detectPitch(buf,ctx.sampleRate),n=performance.now();
-  if(n-lastHear>120){lastHear=n;$('meter').firstChild.style.width=Math.min(100,r.rms*500)+'%';$('meter').firstChild.style.opacity=r.rms*1000<S.gate?.35:1;$('heard').textContent=r.midi&&r.rms*1000>=S.gate?'Чую ноту: '+NN[((Math.round(r.midi)%12)+12)%12]:'Заспівайте щось'}return r.rms*1000<S.gate?null:r.midi}
+function hear(){if(!an)return null;const n=performance.now();if(n-heardAt<30)return heardP;heardAt=n;an.getFloatTimeDomainData(buf);const r=detectPitch(buf,mctx.sampleRate),gate=Math.max(S.gate/1000,floor);lastRms=r.rms;
+  if(n-lastHear>120){lastHear=n;$('meter').firstChild.style.width=Math.min(100,r.rms*500)+'%';$('meter').firstChild.style.opacity=r.rms<gate?.35:1;$('heard').textContent=r.midi&&r.rms>=gate?'Чую ноту: '+NN[((Math.round(r.midi)%12)+12)%12]:'Заспівайте щось'}return heardP=r.rms<gate?null:r.midi}
 
 $('calib').onclick=async()=>{ if(G)return;let s;$('calib').disabled=true;
   try{await audio();s=await getMic(false);const m=ctx.createMediaStreamSource(s),a=ctx.createAnalyser();a.fftSize=512;m.connect(a);const b=new Float32Array(512),t0=ctx.currentTime+.8,got=[];
@@ -276,7 +281,7 @@ function outside(v,codes){v.kill=null;v.playing=false; // видео нельз�
   const d=el('div',null,'out'),a=el('a','Відкрити відео на YouTube');a.href='https://www.youtube.com/watch?v='+song.yt[0]+(song.from?'&t='+song.from:'');a.target='_blank';a.rel='noopener';
   a.onclick=()=>{v.playing=true;v.away=true};d.append(el('p','YouTube не дозволив показати це відео просто тут.'),el('p','Відкрийте його в окремому вікні та співайте: бали рахуються тут. Потім натисніть «Закінчити».'),a,el('p','Код YouTube: '+codes.join(', '),'note'));$('vid').replaceChildren(d)}
 async function video(name,free){
-  const v=V={mute:free,name:name||S.name.trim()||'Гість',free:newFree(),playing:false,trail:[],t:0,last:performance.now()};last={auto:free,name};
+  floor=0;const v=V={noise:[],mute:free,name:name||S.name.trim()||'Гість',free:newFree(),playing:false,trail:[],t:0,last:performance.now()};last={auto:free,name};
   $('res').hidden=true;$('stage').classList.add('on','video');ui(true);$('pause').hidden=true;head();$('score').textContent='0';
   const box=el('div');$('vid').replaceChildren(box);
   if(song.media){const m=el('video');m.src=URL.createObjectURL(song.media);m.controls=true;m.playsInline=true;box.replaceWith(m);
@@ -289,7 +294,7 @@ async function video(name,free){
     onStateChange:e=>{if(V!==v)return;v.playing=e.data===1;if(e.data===0&&v.free.T>5)finishV()},
     onError:e=>{if(V!==v)return;codes.push(e.data);if(++i<song.yt.length)p.loadVideoById({videoId:song.yt[i],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})});else{try{p.destroy()}catch{}outside(v,codes)}}}});
   v.kill=()=>{try{p.destroy()}catch{}}}
-function endV(){const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
+function endV(){floor=0;const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
 function finishV(){if(V.mute)return leave();const v=V,r=freeScore(v.free);endV();result(v.name,r.total,`У тональності ${r.key}%, чистота ${r.tune}%, рівність ${r.hold}%`,false)}
 function drawV(v){const q=$('voice'),g=q.getContext('2d'),D=devicePixelRatio||1,w=q.clientWidth,h=q.clientHeight;if(q.width!==Math.round(w*D)||q.height!==Math.round(h*D)){q.width=Math.round(w*D);q.height=Math.round(h*D)}
   g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);const now=performance.now()/1000,P=v.trail;while(P.length&&now-P[0].t>8)P.shift();
@@ -302,7 +307,7 @@ async function start(auto,name){
   if(G)return;await audio();if(V)return;say('');if(!auto&&!an&&!await openMic())return;
   if(song.yt||song.media)return video(name,auto);
   const notes=song.lines.flat();notes.forEach(n=>{n.hit=0;n.on=false});
-  let ab,gb;if(song.audio){$('now').textContent='Завантажую музику…';try{[ab,gb]=song.buf??=await Promise.all([load(song.audio+'.mp3'),load(song.audio+'-melody.mp3')])}catch{idle();return say('Музика не завантажилася. Перевірте інтернет і спробуйте ще раз.')}}
+  let ab,gb;if(song.audio){$('now').textContent='Завантажую музику…';try{[ab,gb]=song.buf??=await Promise.all([load(song.audio+'.mp3?v=2'),load(song.audio+'-melody.mp3?v=2')])}catch{idle();return say('Музика не завантажилася. Перевірте інтернет і спробуйте ще раз.')}}
   if(song.file){$('now').textContent='Завантажую музику…';try{ab=song.buf??=await ctx.decodeAudioData(await song.file.arrayBuffer())}catch{idle();return say('Браузер не зміг відкрити цей аудіофайл. Спробуйте mp3 або wav.')}}
   master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);guideG=ctx.createGain();guideG.gain.value=S.guide/100;guideG.connect(master);
   const t0=ctx.currentTime+.3;src=null;
@@ -351,7 +356,7 @@ function drawIdle(){const D=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeig
   c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,w,h);const x=w/2,y=h*.46,k=Math.min(w,h)/300;c.fillStyle='rgba(255,216,74,.13)';c.beginPath();c.moveTo(x-30*k,0);c.lineTo(x+30*k,0);c.lineTo(x+150*k,h);c.lineTo(x-150*k,h);c.fill();
   c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#17070b';c.fillRect(-4,30,8,h/k);c.rotate(.18);c.fillStyle='#2b1016';c.beginPath();c.moveTo(-19,-20);c.lineTo(19,-20);c.lineTo(11,72);c.lineTo(-11,72);c.fill();c.fillStyle='#ffd84a';c.fillRect(-22,-28,44,10);c.fillStyle='#f3dfe0';c.beginPath();c.arc(0,-52,31,0,7);c.fill();c.strokeStyle='#b78d93';c.lineWidth=2;for(let i=-20;i<=20;i+=10){const q=Math.sqrt(31*31-i*i);c.beginPath();c.moveTo(i,-52-q);c.lineTo(i,-52+q);c.moveTo(-q,-52+i);c.lineTo(q,-52+i);c.stroke()}c.restore()}
 function step(){
-  if(V){const v=V,n=performance.now(),d=Math.min(document.hidden?1:.1,(n-v.last)/1000),p=v.mute?null:hear();v.last=n;if(v.playing&&!v.mute){addFree(v.free,p,d);if(p!=null)v.trail.push({t:n/1000,p});$('score').textContent=freeScore(v.free).total}drawV(v)}
+  if(V){const v=V,n=performance.now(),d=Math.min(document.hidden?1:.1,(n-v.last)/1000),p=v.mute?null:hear();v.last=n;if(v.playing&&!v.mute){if(v.noise){v.noise.push(lastRms);if(v.free.T>3){v.noise.sort((a,b)=>a-b);floor=Math.min(.03,v.noise[v.noise.length>>1]*1.6);v.noise=null}}addFree(v.free,p,d);if(p!=null)v.trail.push({t:n/1000,p});$('score').textContent=freeScore(v.free).total}drawV(v)}
   else if(!G&&!song.lines){if(an)hear();drawIdle()}
   else if(!G){if(an)hear();draw(song.lines[0][0].s-.2)}
   else{const t=ctx.currentTime-G.t0,st=t-(G.auto?0:S.lat/1000),d=Math.min(.1,Math.max(0,st-G.pt));
@@ -362,7 +367,7 @@ function step(){
         if(hit){n.hit+=d;if(st-n.s<Math.max(.22,(n.e-n.s)*.35))n.on=true}
         G.trail.push({t:st,p,d,n,hit});if(G.trail.length>600)G.trail.shift()}
       $('score').textContent=scoreOf(G.notes).total}
-    G.pt=st;lyrics(t);draw(t);if(t>G.end)finish()}
+    G.pt=st;const tv=t-outLat();lyrics(tv);draw(tv);if(t>G.end)finish()}
   }
 const loop=()=>{step();requestAnimationFrame(loop)};setInterval(()=>{if(document.hidden&&V?.away)step()},50);
 list();lists();idle();loop();
