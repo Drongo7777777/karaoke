@@ -65,6 +65,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
     <button id="sing" class="go">Співати</button>
     <button id="auto">Автопоказ без мікрофона</button>
     <button id="pause" hidden>Пауза</button>
+    <button id="alt" hidden>Інше відео</button>
     <button id="stop" hidden>Закінчити</button>
   </div>
   <div id="res" hidden><p id="rWho"></p><div id="rNum" class="big"></div><h2 id="rRank"></h2><p id="rDet"></p><ol id="rList" hidden></ol>
@@ -105,7 +106,7 @@ ul,ol{list-style:none;margin:0;padding:0}
   <p id="pInfo">Гості сканують код, самі обирають пісні та співають у свій телефон. Застосунок і акаунт не потрібні. Якщо співають двоє чи більше, буде батл.</p>
   <div class="row"><button id="pOn" class="go">Запросити гостей</button><button id="pCopy" hidden>Скопіювати посилання</button></div>
   <ul id="gl" style="margin-top:14px"></ul></div><div id="qr" hidden></div></div></section>
-<section id="pick"><div class="row" style="justify-content:space-between"><h2>Пісня</h2><button id="rnd">Випадкова пісня</button></div><div id="songs"></div>
+<section id="pick"><div class="row" style="justify-content:space-between"><h2>Пісня</h2><button id="rnd">Випадкова пісня</button></div><label for="sf" class="note" style="display:block">Пошук у списку</label><input id="sf" autocomplete="off" placeholder="Назва або виконавець" style="max-width:420px"><p id="sn" class="note" hidden>Такої пісні немає. Додайте її нижче з YouTube.</p><div id="songs"></div>
   <h2 style="margin-top:36px">Додати будь-яку пісню</h2>
   <div class="add">
     <form id="findF"><label for="find">1. Знайдіть караоке на YouTube</label><input id="find" placeholder="Виконавець і пісня" autocomplete="off"><div class="row" style="margin-top:10px"><button>Шукати на YouTube</button></div></form>
@@ -230,12 +231,31 @@ const hits=[
  YT('u3','Червона рута','Володимир Івасюк','RUrSjHXdPfo P_ctvC7uYN4 wNW_H_MIQrw'),
  YT('u4','Stefania','Kalush Orchestra','u5pZKTT1HJU tAcGY0kzmno k7DYcnySSnA'),
  YT('u5','Ой у лузі червона калина','Бумбокс','LKkdaFeotMg J8zQ9Eecfg8 3MHWOZqHnPo'),
+ YT('u6','Цей сон','Степан Гіга','aH-F7lfG310'),
+ YT('u7','Яворина','Степан Гіга','3a7n4QNvrMw'),
+ YT('u8','Місця щасливих людей','Скрябін','8X5nUU_NmWc'),
+ YT('u9','Весна','Воплі Відоплясова','bpCVtP7EJr8 7BLJ3D0WmW0'),
+ YT('u10','Пісня','Воплі Відоплясова','lI689-FakbY'),
+ YT('u11','Барабан','Артем Пивоваров, Klavdia Petrivna','QDTYb5C8w7Q Zp05eZo3MNQ vgmHhj4gNJM zhgJZQ5yHyg'),
+ YT('u12','Три хвилини','Друга Ріка','9M80laO-xTc'),
+ YT('u13','У мене немає дому','Один в каное','n5yfJluCJak zdPLUzQv2cg uyuSFNPKlhU'),
+ YT('u14','Ти ж мене підманула','Народна пісня','LEqsrqPcJyI ejUoLHI4Xho 7cZ7fkXlBNc _ucFv4_Ewi0'),
  YT('h8','Dancing Queen','ABBA','WHayJZ3eMcE'),
  YT('e1','Bohemian Rhapsody','Queen','9Lxm0iSnKNc yvEcMrstp80 yEW8yq_ce6Y'),
  YT('h9','We Will Rock You','Queen','j8Mkv84V9mY'),
  YT('e2',"It's My Life",'Bon Jovi','IK4330cmHaY ix-3_rhX1U0 lYYoti2s4no'),
  YT('h10','Always','Bon Jovi','gKjIiaAXfDs'),
- YT('e3','Rolling in the Deep','Adele','nW_vpnbs_NQ LsNAUvE5Awc OP6g5WOJcGo')];
+ YT('e3','Rolling in the Deep','Adele','nW_vpnbs_NQ LsNAUvE5Awc OP6g5WOJcGo'),
+ YT('e4','Mamma Mia','ABBA','1YN5Emwwoss iCt0fQlUw3c kh_nVWMy1Kk xh7zsIFQ6Wc'),
+ YT('e5',"Livin' on a Prayer",'Bon Jovi','Ep6G3P2v5ZA hzScwAhJY7s SGW5UlsgKI0'),
+ YT('e6','I Will Survive','Gloria Gaynor','FsUa8P-L2Ag tClP0J3fpWA nPvWvXFaCfM'),
+ YT('e7','Billie Jean','Michael Jackson','nUHK44fga00 fV2NqPSkWxg SA4nnmfPj3M'),
+ YT('e8','Hotel California','Eagles','rAupLYs1oAE HN0lTiKJYgM o7ToNg3ce_E'),
+ YT('e9','Wonderwall','Oasis','LA6VwQ0HXdE XMbAf44L1hM zBW3PvcN52Y'),
+ YT('e10','Zombie','The Cranberries','m8CEEkqQiiY fMfHg3mN1YY 81_2Xb0XB_E'),
+ YT('e11','Shallow','Lady Gaga, Bradley Cooper','_nHT_k9Rswc WQaUGRL3yS4 I0aWp60IQj0'),
+ YT('e12','Perfect','Ed Sheeran','sPMA1tqWuf4 gczoYsmFSK0 YqjFvjmr6IQ'),
+ YT('e13','Flowers','Miley Cyrus','fO4wsNsXtDg eR4b3jfcuu8 1OXCLEoq5sE')];
 S.queue=S.queue.filter(q=>!/^h\d/.test(q.id)||hits.some(h=>h.id===q.id));
 S.yt??=[];const mine=y=>({...y,mine:true});
 const net={guests:new Map(),code:''};let castT;
@@ -261,7 +281,8 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 function pick(s){song=s;S.song=s.id;save();list();idle();cast()}
 $('rnd').onclick=()=>{const a=songs.filter(s=>s!==song);pick(a[Math.random()*a.length|0]);$('stage').scrollIntoView({behavior:'smooth'})};
 function del(s){songs=songs.filter(x=>x!==s);if(s.own)tx('readwrite',o=>o.delete(s.id)).catch(()=>{});S.yt=S.yt.filter(y=>y.id!==s.id);S.queue=S.queue.filter(q=>q.id!==s.id);pick(songs[0]);lists()}
-function list(){$('songs').replaceChildren(...[['Українські',s=>s.yt&&!s.mine&&(s.id==='h5'||s.id[0]==='u')],['Зарубіжні',s=>s.yt&&!s.mine&&s.id!=='h5'&&s.id[0]!=='u'],['Мої пісні',s=>s.mine||s.own],['З точними нотами',s=>s.audio]].flatMap(([h,f])=>{const g=songs.filter(f);if(!g.length)return[];const u=el('ul',null,'songs');
+$('sf').oninput=()=>list();
+function list(){const q=$('sf').value.trim().toLowerCase(),ok=s=>(s.title+' '+(s.artist||'')).toLowerCase().includes(q);$('sn').hidden=songs.some(ok);$('songs').replaceChildren(...[['Українські',s=>s.yt&&!s.mine&&(s.id==='h5'||s.id[0]==='u')],['Зарубіжні',s=>s.yt&&!s.mine&&s.id!=='h5'&&s.id[0]!=='u'],['Мої пісні',s=>s.mine||s.own],['З точними нотами',s=>s.audio]].flatMap(([h,f])=>{const g=songs.filter(s=>f(s)&&ok(s));if(!g.length)return[];const u=el('ul',null,'songs');
   u.append(...g.map(s=>{const li=el('li'),b=el('button',s.title);b.append(el('small',s.artist||''));b.setAttribute('aria-pressed',s===song);b.onclick=()=>{pick(s);$('stage').scrollIntoView({behavior:'smooth'})};li.append(b);
     if((s.own||s.mine)&&s===song){const d=el('button','Видалити пісню','del');d.onclick=()=>del(s);li.append(d);b.style.height='auto'}return li}));return[el('h3',h),u]}))}
 $('findF').onsubmit=e=>{e.preventDefault();const q=$('find').value.trim();if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q+' караоке'),'_blank','noopener')};
@@ -353,13 +374,14 @@ async function video(name,free){
     m.onplaying=()=>v.playing=true;m.onpause=m.onwaiting=()=>v.playing=false;m.onended=()=>V===v&&finishV();m.onerror=()=>{if(V===v){leave();say('Браузер не зміг відкрити цей файл. Спробуйте mp4 або mp3.')}};
     v.kill=()=>{m.onerror=null;m.pause();URL.revokeObjectURL(m.src)};m.play().catch(()=>{});return}
   try{await needYT()}catch{if(V===v){leave();say('YouTube не відкрився. Перевірте інтернет або блокувальник реклами.')}return}
-  if(V!==v)return;let i=0;const codes=[];
-  const p=new window.YT.Player(box,{videoId:song.yt[0],width:'100%',height:'100%',playerVars:{autoplay:1,origin:location.origin,playsinline:1,rel:0,start:song.from||0,...(song.to?{end:song.to}:{})},events:{
+  if(V!==v)return;S.alt??={};const at=(S.alt[song.id]||0)%song.yt.length,ids=[...song.yt.slice(at),...song.yt.slice(0,at)];let i=0;const codes=[],put=k=>{p.loadVideoById({videoId:ids[k],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})})};
+  $('alt').hidden=ids.length<2;$('alt').onclick=()=>{i=(i+1)%ids.length;S.alt[song.id]=(at+i)%ids.length;save();v.t=0;for(const x of v.T){x.free=newFree();x.pts=0;x.noise=[];x.floor=0}put(i)};
+  const p=new window.YT.Player(box,{videoId:ids[0],width:'100%',height:'100%',playerVars:{autoplay:1,origin:location.origin,playsinline:1,rel:0,start:song.from||0,...(song.to?{end:song.to}:{})},events:{
     onReady:e=>e.target.playVideo(),
     onStateChange:e=>{if(V!==v)return;v.playing=e.data===1;if(e.data===0&&v.t>5)finishV()},
-    onError:e=>{if(V!==v)return;codes.push(e.data);if(++i<song.yt.length)p.loadVideoById({videoId:song.yt[i],startSeconds:song.from||0,...(song.to?{endSeconds:song.to}:{})});else{try{p.destroy()}catch{}outside(v,codes)}}}});
+    onError:e=>{if(V!==v)return;codes.push(e.data);if(codes.length<ids.length){i=(i+1)%ids.length;put(i)}else{$('alt').hidden=true;try{p.destroy()}catch{}outside(v,codes)}}}});
   v.kill=()=>{try{p.destroy()}catch{}}}
-function endV(){const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
+function endV(){$('alt').hidden=true;const v=V;V=null;v?.kill?.();$('vid').replaceChildren();$('stage').classList.remove('video');ui(false)}
 function finishV(){if(V.mute)return leave();const T=V.T;endV();result(T.map(p=>{const r=freeScore(p.free);return{p,pts:r.total,det:`У тональності ${r.key}%, чистота ${r.tune}%, рівність ${r.hold}%`}}),false)}
 function drawV(v){const q=$('voice'),g=q.getContext('2d'),D=devicePixelRatio||1,w=q.clientWidth,h=q.clientHeight;if(q.width!==Math.round(w*D)||q.height!==Math.round(h*D)){q.width=Math.round(w*D);q.height=Math.round(h*D)}
   g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);const now=performance.now()/1000;for(const p of v.T)while(p.trail.length&&now-p.trail[0].t>8)p.trail.shift();const P=v.T.flatMap(p=>p.trail);
